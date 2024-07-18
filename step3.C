@@ -1,3 +1,4 @@
+
 #include "TFile.h"
 #include "TH1F.h"
 #include "TTreeReader.h"
@@ -14,6 +15,10 @@ float REDCHI_MIN_CUT = 0.1;
 std::vector<std::string> names;
 std::map<std::tuple<int,int,int,int>,TH1F*> dEdxModule; //dEdxModule[IsEndcap][hitLayer][modulePhi][moduleEta]
 std::map<std::tuple<int,int,int,int>,TH1F*> dEdxModule_rebin; //dEdxModule[IsEndcap][hitLayer][modulePhi][moduleEta]
+std::map<std::tuple<int,int,int,int>,float> MPVmodule; //dEdxModule[IsEndcap][hitLayer][modulePhi][moduleEta]
+std::map<std::tuple<int,int,int,int>,float> RMSmodule; //dEdxModule[IsEndcap][hitLayer][modulePhi][moduleEta]
+std::map<std::tuple<int,int,int,int>,float> entModule; //dEdxModule[IsEndcap][hitLayer][modulePhi][moduleEta]
+std::map<std::tuple<int,int,int,int>,float> redchiModule; //dEdxModule[IsEndcap][hitLayer][modulePhi][moduleEta]
 
 std::map<std::tuple<int,int>,int> minPhi; //minPhi[IsEndcap][hitLayer]
 std::map<std::tuple<int,int>,int> maxPhi; //maxPhi[IsEndcap][hitLayer]
@@ -84,6 +89,20 @@ std::map<std::tuple<int,int>,std::vector<float>> stdev_cut;
 std::map<std::tuple<int,int>,std::vector<float>> stdev_rebin_cut;
 std::map<std::tuple<int,int>,std::vector<float>> stdev_x;
 
+std::map<std::tuple<int,int,int>,float>newMPVerror; //x[IsEndcap][hitLayer][eta] //stdDev of (MPVodd - MPVeven) distribution
+std::map<std::tuple<int,int,int>,float>oldMPVerror; //x[IsEndcap][hitLayer][eta] //average of errors at same eta module distribution
+
+
+std::map<std::tuple<int,int,int>,TCanvas*> c_MPVSameEta; //dEdxModule[IsEndcap][hitLayer][moduleEta]
+std::map<std::tuple<int,int,int>,TH1F*> MPVSameEta; //dEdxModule[IsEndcap][hitLayer][moduleEta]
+std::map<std::tuple<int,int,int>,float> RMS_MPVSameEta; //dEdxModule[IsEndcap][hitLayer][moduleEta]
+std::map<std::tuple<int,int,int>,float> mean_MPVSameEta; //dEdxModule[IsEndcap][hitLayer][moduleEta]
+
+std::map<std::tuple<int,int,int>,TCanvas*> c_RMSSameEta; //dEdxModule[IsEndcap][hitLayer][moduleEta]
+std::map<std::tuple<int,int,int>,TH1F*> RMSSameEta; //dEdxModule[IsEndcap][hitLayer][moduleEta]
+std::map<std::tuple<int,int,int>,float> RMS_RMSSameEta; //dEdxModule[IsEndcap][hitLayer][moduleEta]
+std::map<std::tuple<int,int,int>,float> mean_RMSSameEta; //dEdxModule[IsEndcap][hitLayer][moduleEta]
+
 TString inputfile;
 
 template <typename Range, typename T>
@@ -124,7 +143,7 @@ void loadMap(TString type){
     TKey* theKey = (TKey*)obj;
     names.push_back(theKey->GetName());
   }
-
+  
   for (auto it=names.begin(); it!=names.end(); it++) {
 	int isEC, layer, phi, eta;
 	std::string name = *it;
@@ -279,13 +298,13 @@ void computePhiToAngles() {
     auto thisPair = it->first;
     int isEC = std::get<0>(it->first);
     int layer = std::get<1>(it->first);
-    std::cout << "isEndcap " << isEC << ", layer " << layer << std::endl; 
-    std::cout << "phi\tangle" << std::endl;
+    //std::cout << "isEndcap " << isEC << ", layer " << layer << std::endl; 
+    //std::cout << "phi\tangle" << std::endl;
     int i=0;
     for (auto el=phiVector[thisPair].begin(); el!=phiVector[thisPair].end(); el++)
     {
       std::tuple thisTriplet = make_tuple(isEC, layer, *el);
-      std::cout << *el << "\t" << phiToAngle[thisTriplet] << std::endl;
+      //std::cout << *el << "\t" << phiToAngle[thisTriplet] << std::endl;
       i++; //index of vector element
     }
   }
@@ -346,6 +365,20 @@ void fillVectors() {
       float redchivalue = redChiSquare[thisPair]->GetBinContent(binX,binY);
       int entvalue_rebin = entries_rebin[thisPair]->GetBinContent(binX,binY);
       float redchivalue_rebin = redChiSquare_rebin[thisPair]->GetBinContent(binX,binY);
+      float RMSvalue = it->second->GetStdDev();
+
+      MPVmodule[thisTuple] = MPVvalue;
+      RMSmodule[thisTuple] = RMSvalue;
+      entModule[thisTuple] = entvalue;
+      redchiModule[thisTuple] = redchivalue;
+
+      //use new error if it exists
+      //(new error = from stdDev of even-odd distribution)
+      std::tuple thisTripletEta = make_tuple(isEC, layer, eta);
+      if (newMPVerror.find(thisTripletEta) != newMPVerror.end()) {
+	std::cout << "USING NEW MPV ERRORS!!!!!!!" << std::endl;
+        MPVerrvalue = newMPVerror[thisTripletEta];
+      }
 
       //for plots of MPV vs module eta
       x[thisTriplet].push_back(eta);
@@ -428,11 +461,133 @@ void printIntArray(int array[], int size) {
       std::cout << std::endl;
 }
 
+int loadNewErrors() {
+  ifstream fileErrors("newErrors.txt");
+
+  if (!fileErrors.is_open()) { 
+        cerr << "Error opening the file!" << endl; 
+        return 1; 
+  } 
+  std::string line;
+  
+  getline(fileErrors, line); //consume header line
+  //std::cout << "\n" << line << std::endl;
+  while (std::getline(fileErrors, line)) {
+  	std::istringstream issLine(line);
+  	
+      int isEC; 
+      int layer;
+      int eta;
+      std::string trash;
+      float stdDev;
+      issLine >> isEC >> layer >> eta >> trash >> stdDev;
+      //std::cout << "line: " << line << std::endl;
+      //std:: cout << isEC << " " << layer << " " << eta << " " << trash << " " << stdDev << std::endl;
+      std::tuple thisTriplet = make_tuple(isEC, layer, eta);
+      newMPVerror[thisTriplet]=stdDev;
+
+      float oldErrAvg=0;
+      float tot = 0;
+      for (auto it=dEdxModule.begin(); it!=dEdxModule.end(); it++) 
+      {
+        std::tuple thisTuple = it->first;
+        int thisIsEC = std::get<0>(it->first);
+        int thisLayer = std::get<1>(it->first);
+        int thisPhi = std::get<2>(it->first);
+        int thisEta = std::get<3>(it->first);
+        std::tuple thisPair = make_tuple(thisIsEC, thisLayer);
+        thisTriplet = make_tuple(thisIsEC, thisLayer, thisPhi);
+	if (thisIsEC!=isEC) continue;
+	if (thisLayer!=layer) continue;
+	if (thisEta!=eta) continue;
+	tot = tot+1.0;
+        int binX,binY;
+        getBinNrXY(thisPhi, thisEta, binX, binY, MPV[thisPair]);
+	oldErrAvg+=MPVerr[thisPair]->GetBinContent(binX,binY);
+	//std::cout << "oldErrAvg: " << oldErrAvg << std::endl;
+      }
+      oldErrAvg=oldErrAvg/tot;
+      oldMPVerror[thisTriplet]=oldErrAvg;
+
+      //std:: cout << isEC << " " << layer << " " << eta << " " << oldErrAvg << " " << stdDev << std::endl;
+  }
+
+
+  //std::cout << "print newMPVerror" << std::endl;
+  //for (auto aa=newMPVerror.begin(); aa!=newMPVerror.end(); aa++)
+  //{
+  //    std::cout << std::get<0>(aa->first) << "\t" <<  std::get<1>(aa->first) << "\t" <<  std::get<2>(aa->first) << "\t" << aa->second << std::endl;
+  //}
+  return 0;
+} //loadNewErrors
+
+void printOutliers()
+{
+  ofstream outliersFile;//print phi,eta for each module
+  outliersFile.open ("outliers.txt");
+
+  outliersFile << "isEC" << "\t" << "layer" << "\t" << "phi" << "\t" << "eta" << "\t" << "mpv" << "\t" << "(mpv-mean)/rms" << "\t" << "rms" << "\t" << "(rms-mean)/rms" << "\t" << "entries" << "\t" << "redChiSq" <<endl;	
+
+  float inf=1.1/0;
+  for (auto it=MPVmodule.begin(); it!=MPVmodule.end(); it++)
+    {
+    std::tuple thisTuple = it->first;
+    int isEC = std::get<0>(it->first);
+    int layer = std::get<1>(it->first);
+    int phi = std::get<2>(it->first);
+    int eta = std::get<3>(it->first);
+    std::tuple thisPair = make_tuple(isEC, layer);
+    std::tuple thisTriplet = make_tuple(isEC, layer, eta);
+
+    float MPVvalue = it->second;
+    float rms  = RMS_MPVSameEta[thisTriplet];
+    float mean = mean_MPVSameEta[thisTriplet];
+    float RMSvalue = RMSmodule[thisTuple];
+    float rms_rms  = RMS_RMSSameEta[thisTriplet];
+    float mean_rms = mean_RMSSameEta[thisTriplet];
+    float entries = entModule[thisTuple];
+    float redchi = redchiModule[thisTuple];
+ 
+    //std::cout << MPVvalue << " " << rms << " " << mean << std::endl;
+
+    if (isEC!=0) continue;  //skip endcap
+    if (layer==0) continue; //skip IBL
+    if (entries<100) continue; //skip modules with low entries
+    
+    bool bad = false;
+    float dist = fabs((MPVvalue-mean)/rms);
+    float dist_rms = fabs((RMSvalue-mean_rms)/rms_rms);
+
+    if (dist>3) {
+	    if (rms!=0.0) //when rms==0 all module have the same MPV (and dist=inf is selected as bad)--> module not to be flagged BAD
+	    bad=true;
+    }
+    if (dist_rms>3) {
+	    if (rms_rms!=0.0) //when rms_rms==0 all module have the same RMS (and dist_rms=inf is selected as bad)--> module not to be flagged BAD
+	    bad=true;
+    }
+    if (redchi>10 && redchi!=inf) bad=true;
+   // if (redchi>10) bad=true;
+    if (bad)
+      {
+    std::cout << "isEC " << isEC << ", layer: " << layer << ", phi: " << phi << ", eta: " << eta << std::endl;
+    //std::cout << "dist: " << dist << "(MPVvalue-mean)/rms" << (MPVvalue-mean)/rms << endl;
+    std::cout << "mean_rms: " << mean_rms << ", rms_rms: " << rms_rms << ", dits_rms: " << dist_rms << std::endl;
+    std::cout << "dist: " << dist << "(RMSvalue-mean_rms)/rms_rms" << (RMSvalue-mean_rms)/rms_rms << endl;
+    std::cout << "\n" << std::endl;
+        //this is an outlier!
+	outliersFile << isEC << "\t" << layer << "\t" << phi << "\t" << eta << "\t" << MPVvalue << "\t" << (MPVvalue-mean)/rms << "\t" << RMSvalue << "\t" << (RMSvalue-mean_rms)/rms_rms << "\t" << entries << "\t" << redchi << endl;	
+	
+      }
+    }
+}
+
 
 void step3(TString type)
 {
         inputfile.Form("step2_%s.root", type.Data());
 	loadMap(type);
+	loadNewErrors();
 	fillVectors();
 	computePhiToAngles();
 
@@ -623,8 +778,8 @@ void step3(TString type)
 	    kBlue+2, kCyan+2, kGreen+2, kRed+2, kMagenta+2, kOrange+2, kYellow+2
     };
 
-    TCanvas *c2 = new TCanvas("Barrel_L1","Barrel_L1",200,10,600,480);
-    TCanvas *c2_r = new TCanvas("Barrel_L1_rebin","Barrel_L1_rebin",200,10,600,480);
+    TCanvas *c2 = new TCanvas("Barrel_L1 vs eta","Barrel_L1 vs eta",200,10,600,480);
+    TCanvas *c2_r = new TCanvas("Barrel_L1_rebin vs eta","Barrel_L1_rebin vs eta",200,10,600,480);
     c2->cd();
     c2->SetGrid(1,1);
     c2_r->SetGrid(1,1);
@@ -723,10 +878,10 @@ void step3(TString type)
 
 
     //==================================== BARREL LAYER 2, 1 curve for different phi, vs eta ==================================================
-    TCanvas *c3 = new TCanvas("Barrel_L2","Barrel_L2",200,10,600,480);
+    TCanvas *c3 = new TCanvas("Barrel_L2 vs eta","Barrel_L2 vs eta",200,10,600,480);
     c3->cd();
     c3->SetGrid(1,1);
-    TCanvas *c3_r = new TCanvas("Barrel_L2_rebin","Barrel_L2_rebin",200,10,600,480);
+    TCanvas *c3_r = new TCanvas("Barrel_L2_rebin vs eta","Barrel_L2_rebin vs eta",200,10,600,480);
     c3_r->SetGrid(1,1);
 
    // for (auto col=colors.begin(); col!=colors.end(); col++) {
@@ -821,10 +976,10 @@ void step3(TString type)
     c3_r->BuildLegend();
 
     //==================================== BARREL LAYER 0, 1 curve for different phi, vs eta ==================================================
-    TCanvas *c4 = new TCanvas("Barrel_L0","Barrel_L0",200,10,600,480);
+    TCanvas *c4 = new TCanvas("Barrel_L0 vs eta","Barrel_L0 vs eta",200,10,600,480);
     c4->cd();
     c4->SetGrid(1,1);
-    TCanvas *c4_r = new TCanvas("Barrel_L0_rebin","Barrel_L0_rebin",200,10,600,480);
+    TCanvas *c4_r = new TCanvas("Barrel_L0_rebin vs eta","Barrel_L0_rebin vs eta",200,10,600,480);
     c4_r->SetGrid(1,1);
 
    // for (auto col=colors.begin(); col!=colors.end(); col++) {
@@ -919,10 +1074,10 @@ void step3(TString type)
     c4_r->BuildLegend();
 
     //==================================== BARREL IBL, 1 curve for different phi, vs eta ==================================================
-    TCanvas *c5 = new TCanvas("Barrel_IBL","Barrel_IBL",200,10,600,480);
+    TCanvas *c5 = new TCanvas("Barrel_IBL vs eta","Barrel_IBL vs eta",200,10,600,480);
     c5->cd();
     c5->SetGrid(1,1);
-    TCanvas *c5_r = new TCanvas("Barrel_IBL_rebin","Barrel_IBL_rebin",200,10,600,480);
+    TCanvas *c5_r = new TCanvas("Barrel_IBL_rebin vs eta","Barrel_IBL_rebin vs eta",200,10,600,480);
     c5_r->SetGrid(1,1);
 
    // for (auto col=colors.begin(); col!=colors.end(); col++) {
@@ -1067,8 +1222,8 @@ void step3(TString type)
 ////////////////////////////////////////////////// MPV vs MODULE PHI //////////////////////////////////////////////////////////////////////////
     //==================================== BARREL LAYER 1 ==================================================
 
-    TCanvas *C2 = new TCanvas("Barrel_L1","Barrel_L1",200,10,600,480);
-    TCanvas *C2_r = new TCanvas("Barrel_L1_rebin","Barrel_L1_rebin",200,10,600,480);
+    TCanvas *C2 = new TCanvas("Barrel_L1 vs phi","Barrel_L1 vs phi",200,10,600,480);
+    TCanvas *C2_r = new TCanvas("Barrel_L1_rebin vs phi","Barrel_L1_rebin vs phi",200,10,600,480);
     C2->cd();
     C2->SetGrid(1,1);
     C2_r->SetGrid(1,1);
@@ -1088,6 +1243,7 @@ void step3(TString type)
       //int eta = std::get<3>(curve->first);
       if (isEC != 0) continue; //select barrel
       if (layer != 2) continue; //select layer1
+      if (fabs(eta)>3) continue; //plot only |eta|<=3 (TEMPORARY)
       count++;
 	  //  std::cout << count << std::endl;
       //if ( (count%5) != 0 ) continue;
@@ -1166,10 +1322,10 @@ void step3(TString type)
 
 
     //==================================== BARREL LAYER 2 ==================================================
-    TCanvas *C3 = new TCanvas("Barrel_L2","Barrel_L2",200,10,600,480);
+    TCanvas *C3 = new TCanvas("Barrel_L2 vs phi","Barrel_L2 vs phi",200,10,600,480);
     C3->cd();
     C3->SetGrid(1,1);
-    TCanvas *C3_r = new TCanvas("Barrel_L2_rebin","Barrel_L2_rebin",200,10,600,480);
+    TCanvas *C3_r = new TCanvas("Barrel_L2_rebin vs phi","Barrel_L2_rebin vs phi",200,10,600,480);
     C3_r->SetGrid(1,1);
 
    // for (auto col=colors.begin(); col!=colors.end(); col++) {
@@ -1187,6 +1343,7 @@ void step3(TString type)
       //int eta = std::get<3>(curve->first);
       if (isEC != 0) continue; //select barrel
       if (layer != 3) continue; //select layer1
+      if (fabs(eta)>3) continue; //plot only |eta|<=3 (TEMPORARY)
       count++;
 	  //  std::cout << count << std::endl;
       //if (!contains({0,26,13,39},count)) continue;
@@ -1264,10 +1421,10 @@ void step3(TString type)
     C3_r->BuildLegend();
 
     //==================================== BARREL LAYER 0 ==================================================
-    TCanvas *C4 = new TCanvas("Barrel_L0","Barrel_L0",200,10,600,480);
+    TCanvas *C4 = new TCanvas("Barrel_L0 vs phi","Barrel_L0 vs phi",200,10,600,480);
     C4->cd();
     C4->SetGrid(1,1);
-    TCanvas *C4_r = new TCanvas("Barrel_L0_rebin","Barrel_L0_rebin",200,10,600,480);
+    TCanvas *C4_r = new TCanvas("Barrel_L0_rebin vs phi","Barrel_L0_rebin vs phi",200,10,600,480);
     C4_r->SetGrid(1,1);
 
    // for (auto col=colors.begin(); col!=colors.end(); col++) {
@@ -1285,6 +1442,7 @@ void step3(TString type)
       //int eta = std::get<3>(curve->first);
       if (isEC != 0) continue; //select barrel
       if (layer != 1) continue; //select layer1
+      if (fabs(eta)>3) continue; //plot only |eta|<=3 (TEMPORARY)
       count++;
 	  //  std::cout << count << std::endl;
       //if (!contains({0,11,6,17},count)) continue;
@@ -1362,10 +1520,10 @@ void step3(TString type)
     C4_r->BuildLegend();
 
     //==================================== BARREL IBL ==================================================
-    TCanvas *C5 = new TCanvas("Barrel_IBL","Barrel_IBL",200,10,600,480);
+    TCanvas *C5 = new TCanvas("Barrel_IBL vs phi","Barrel_IBL vs phi",200,10,600,480);
     C5->cd();
     C5->SetGrid(1,1);
-    TCanvas *C5_r = new TCanvas("Barrel_IBL_rebin","Barrel_IBL_rebin",200,10,600,480);
+    TCanvas *C5_r = new TCanvas("Barrel_IBL_rebin vs phi","Barrel_IBL_rebin vs phi",200,10,600,480);
     C5_r->SetGrid(1,1);
 
    // for (auto col=colors.begin(); col!=colors.end(); col++) {
@@ -1383,11 +1541,12 @@ void step3(TString type)
       //int eta = std::get<3>(curve->first);
       if (isEC != 0) continue; //select barrel
       if (layer != 0) continue; //select layer1
+      if (fabs(eta)>3) continue; //plot only |eta|<=3 (TEMPORARY)
       count++;
 	  //  std::cout << count << std::endl;
       //if ( (count%5) != 0 ) continue;
       //if (!contains({0,7,4,11},count)) continue;
-      if (!contains({-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,},eta)) continue;
+      //if (!contains({-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,},eta)) continue;
       std::tuple thisTriplet = make_tuple(isEC,layer,eta);
       std::tuple thisPair = make_tuple(isEC,layer);
       //skipping 3D modules (first and last 4 eta modules):
@@ -1471,8 +1630,663 @@ void step3(TString type)
    C3_r->Write();
    C4_r->Write();
    C5_r->Write();
+
+
+/*
+/////////////////////////////////////// NEW vs OLD errors ////////////////////////////////////////////
+    //==================================== BARREL LAYER 0 ==================================================
+    TCanvas *CE4 = new TCanvas("Errors: Barrel_L0","Errors: Barrel_L0",200,10,600,480);
+    CE4->cd();
+    CE4->SetGrid(1,1);
+//    TCanvas *CE4_r = new TCanvas("Barrel_L0_rebin vs phi","Barrel_L0_rebin vs phi",200,10,600,480);
+    CE4_r->SetGrid(1,1);
+
+   // for (auto col=colors.begin(); col!=colors.end(); col++) {
+   //   colors.push_back(*col+2);
+   // }
+
+    std::vector<TGraphErrors*> GREBL0;
+//    std::vector<TGraphErrors*> GREBL0_r;
+    count=-1;
+    colorcount=0;
+    for (auto curve = xx.begin(); curve!=xx.end(); curve++) {
+      int isEC = std::get<0>(curve->first);
+      int layer = std::get<1>(curve->first);
+      int eta = std::get<2>(curve->first);
+      //int eta = std::get<3>(curve->first);
+      if (isEC != 0) continue; //select barrel
+      if (layer != 1) continue; //select layer1
+      if (fabs(eta)>3) continue; //plot only |eta|<=3 (TEMPORARY)
+      count++;
+	  //  std::cout << count << std::endl;
+      //if (!contains({0,11,6,17},count)) continue;
+      std::tuple thisTriplet = make_tuple(isEC,layer,eta);
+      std::tuple thisPair = make_tuple(isEC,layer);
+      GREBL0.push_back(new TGraphErrors(xx[thisTriplet].size(), &(xx[thisTriplet][0]), &(yy[thisTriplet][0]), &(exx[thisTriplet][0]), &(eyy[thisTriplet][0]) ) );
+      GREBL0_r.push_back(new TGraphErrors(xx_rebin[thisTriplet].size(), &(xx_rebin[thisTriplet][0]), &(yy_rebin[thisTriplet][0]), &(exx_rebin[thisTriplet][0]), &(eyy_rebin[thisTriplet][0]) ) );
+  
+      TString thisTitle;
+      //thisTitle.Form("%s_phi%i", MPV[thisPair]->GetName(), phi);
+      //thisTitle.Form("%s %.0f#circ", MPV[thisPair]->GetName(), phiToAngle[thisTriplet]);
+      thisTitle.Form("%s eta %i", MPV[thisPair]->GetName(), eta);
+      GREBL0.back()->SetTitle(thisTitle);
+      GREBL0.back()->SetMarkerColor(colors[colorcount]);
+      GREBL0.back()->SetLineColor(colors[colorcount]);
+      GREBL0.back()->SetMarkerStyle(21);
+      GREBL0_r.back()->SetTitle(thisTitle);
+      GREBL0_r.back()->SetMarkerColor(colors[colorcount]);
+      GREBL0_r.back()->SetLineColor(colors[colorcount]);
+      GREBL0_r.back()->SetMarkerStyle(21);
+      colorcount++;
+  
+  
+      GREBL0.back()->GetXaxis()->SetTitle("module phi");
+      GREBL0.back()->GetYaxis()->SetTitle("MPV");
+      GREBL0_r.back()->GetXaxis()->SetTitle("module phi");
+      GREBL0_r.back()->GetYaxis()->SetTitle("MPV");
+  
+      if (GREBL0.back()==*GREBL0.begin())   { 
+	      CE4->cd();
+	      GREBL0.back()->Draw("ALP"); 
+	      CE4_r->cd();
+	      GREBL0_r.back()->Draw("ALP"); 
+        //std::cout << thisTitle << " Draw(ALP)" << std::endl;
+      }
+      else { 
+	      CE4->cd();
+	      GREBL0.back()->Draw("LP"); 
+	      CE4_r->cd();
+	      GREBL0_r.back()->Draw("LP"); 
+        //std::cout << thisTitle << " Draw(ALP)" << std::endl;
+      }
+    }
+    //adjust Y axis range
+    yMin=10;
+    yMax=0;
+    yMin_r=10;
+    yMax_r=0;
+    for (auto graph=GREBL0.begin(); graph!=GREBL0.end(); graph++)
+    { 
+      float xmin,ymin,xmax,ymax;
+      ymin = (*graph)->GetYaxis()->GetXmin();
+      ymax = (*graph)->GetYaxis()->GetXmax();
+      if (ymin<yMin) yMin=ymin;
+      if (ymax>yMax) yMax=ymax;
+    }
+    for (auto graph=GREBL0_r.begin(); graph!=GREBL0_r.end(); graph++)
+    { 
+      float xmin,ymin,xmax,ymax;
+      ymin = (*graph)->GetYaxis()->GetXmin();
+      ymax = (*graph)->GetYaxis()->GetXmax();
+      if (ymin<yMin_r) yMin_r=ymin;
+      if (ymax>yMax_r) yMax_r=ymax;
+    }
+    if (yMin<0) yMin=0;
+    if (yMin_r<0) yMin_r=0;
+    //yMax=1.5;
+    //yMax_r=1.5;
+    GREBL0[0]->GetYaxis()->SetRangeUser(yMin,yMax);
+    GREBL0_r[0]->GetYaxis()->SetRangeUser(yMin_r,yMax_r);
+    //TPaveLabel *title = new TPaveLabel(.11,.95,.35,.99,"Barrel L1","brndc"); 
+    //title->Draw(); 
+    //c4->SetTitle("Barrel L1");
+    CE4->BuildLegend();
+    CE4_r->BuildLegend();
+
+    //==================================== BARREL IBL ==================================================
+    TCanvas *C5 = new TCanvas("Barrel_IBL vs phi","Barrel_IBL vs phi",200,10,600,480);
+    C5->cd();
+    C5->SetGrid(1,1);
+    TCanvas *C5_r = new TCanvas("Barrel_IBL_rebin vs phi","Barrel_IBL_rebin vs phi",200,10,600,480);
+    C5_r->SetGrid(1,1);
+
+   // for (auto col=colors.begin(); col!=colors.end(); col++) {
+   //   colors.push_back(*col+2);
+   // }
+
+    std::vector<TGraphErrors*> GRBIBL;
+    std::vector<TGraphErrors*> GRBIBL_r;
+    count=-1;
+    colorcount=0;
+    for (auto curve = xx.begin(); curve!=xx.end(); curve++) {
+      int isEC = std::get<0>(curve->first);
+      int layer = std::get<1>(curve->first);
+      int eta = std::get<2>(curve->first);
+      //int eta = std::get<3>(curve->first);
+      if (isEC != 0) continue; //select barrel
+      if (layer != 0) continue; //select layer1
+      if (fabs(eta)>3) continue; //plot only |eta|<=3 (TEMPORARY)
+      count++;
+	  //  std::cout << count << std::endl;
+      //if ( (count%5) != 0 ) continue;
+      //if (!contains({0,7,4,11},count)) continue;
+      //if (!contains({-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,},eta)) continue;
+      std::tuple thisTriplet = make_tuple(isEC,layer,eta);
+      std::tuple thisPair = make_tuple(isEC,layer);
+      //skipping 3D modules (first and last 4 eta modules):
+      GRBIBL.push_back(new TGraphErrors(xx[thisTriplet].size(), &(xx[thisTriplet][0]), &(yy[thisTriplet][0]), &(exx[thisTriplet][0]), &(eyy[thisTriplet][0]) ) );
+      GRBIBL_r.push_back(new TGraphErrors(xx_rebin[thisTriplet].size(), &(xx_rebin[thisTriplet][0]), &(yy_rebin[thisTriplet][0]), &(exx_rebin[thisTriplet][0]), &(eyy_rebin[thisTriplet][0]) ) );
+  
+      TString thisTitle;
+      //thisTitle.Form("%s_phi%i", MPV[thisPair]->GetName(), phi);
+      //thisTitle.Form("%s %.0f#circ", MPV[thisPair]->GetName(), phiToAngle[thisTriplet]);
+      thisTitle.Form("%s eta %i", MPV[thisPair]->GetName(), eta);
+      GRBIBL.back()->SetTitle(thisTitle);
+      GRBIBL.back()->SetMarkerColor(colors[colorcount]);
+      GRBIBL.back()->SetLineColor(colors[colorcount]);
+      GRBIBL.back()->SetMarkerStyle(21);
+      GRBIBL_r.back()->SetTitle(thisTitle);
+      GRBIBL_r.back()->SetMarkerColor(colors[colorcount]);
+      GRBIBL_r.back()->SetLineColor(colors[colorcount]);
+      GRBIBL_r.back()->SetMarkerStyle(21);
+      colorcount++;
+  
+  
+      GRBIBL.back()->GetXaxis()->SetTitle("module phi");
+      GRBIBL.back()->GetYaxis()->SetTitle("MPV");
+      GRBIBL_r.back()->GetXaxis()->SetTitle("module phi");
+      GRBIBL_r.back()->GetYaxis()->SetTitle("MPV");
+  
+      if (GRBIBL.back()==*GRBIBL.begin())   { 
+	      C5->cd();
+	      GRBIBL.back()->Draw("ALP"); 
+	      C5_r->cd();
+	      GRBIBL_r.back()->Draw("ALP"); 
+        //std::cout << thisTitle << " Draw(ALP)" << std::endl;
+      }
+      else { 
+	      C5->cd();
+	      GRBIBL.back()->Draw("LP"); 
+	      C5_r->cd();
+	      GRBIBL_r.back()->Draw("LP"); 
+        //std::cout << thisTitle << " Draw(ALP)" << std::endl;
+      }
+    }
+    //adjust Y axis range
+    yMin=10;
+    yMax=0;
+    yMin_r=10;
+    yMax_r=0;
+    for (auto graph=GRBIBL.begin(); graph!=GRBIBL.end(); graph++)
+    { 
+      float xmin,ymin,xmax,ymax;
+      ymin = (*graph)->GetYaxis()->GetXmin();
+      ymax = (*graph)->GetYaxis()->GetXmax();
+      if (ymin<yMin) yMin=ymin;
+      if (ymax>yMax) yMax=ymax;
+    }
+    for (auto graph=GRBIBL_r.begin(); graph!=GRBIBL_r.end(); graph++)
+    { 
+      float xmin,ymin,xmax,ymax;
+      ymin = (*graph)->GetYaxis()->GetXmin();
+      ymax = (*graph)->GetYaxis()->GetXmax();
+      if (ymin<yMin_r) yMin_r=ymin;
+      if (ymax>yMax_r) yMax_r=ymax;
+    }
+    if (yMin<0) yMin=0;
+    if (yMin_r<0) yMin_r=0;
+    //yMax=1.5;
+    //yMax_r=1.5;
+    GRBIBL[0]->GetYaxis()->SetRangeUser(yMin,yMax);
+    GRBIBL_r[0]->GetYaxis()->SetRangeUser(yMin_r,yMax_r);
+    //TPaveLabel *title = new TPaveLabel(.11,.95,.35,.99,"Barrel L1","brndc"); 
+    //title->Draw(); 
+    //c5->SetTitle("Barrel L1");
+    C5->BuildLegend();
+    C5_r->BuildLegend();
+
+   //Save the plots
+   C2->Write();
+   C3->Write();
+   C4->Write();
+   C5->Write();
+   C2_r->Write();
+   C3_r->Write();
+   C4_r->Write();
+   C5_r->Write();
+
+
+
+
+
+*/
+
+std::map<std::tuple<int,int>,TCanvas*> c_RMSSameLayer; //dEdxModule[IsEndcap][hitLayer]
+std::map<std::tuple<int,int>,TH1F*> RMSSameLayer; //dEdxModule[IsEndcap][hitLayer]
+
+std::map<std::tuple<int>,TCanvas*> c_RMSvsEta; //dEdxModule[IsEndcap] //Barrel or Endcap
+std::map<std::tuple<int,int>,std::vector<float>> x_eta; //x[IsEndcap][hitLayer]
+std::map<std::tuple<int,int>,std::vector<float>> y_rms; //y[IsEndcap][hitLayer]
+std::map<std::tuple<int,int>,TGraph*> RMSvsEta; //x[IsEndcap][hitLayer]
+//std::map<std::tuple<int,int>,std::vector<float>> ex_eta; //x[IsEndcap][hitLayer]
+//std::map<std::tuple<int,int>,std::vector<float>> ey_rms; //y[IsEndcap][hitLayer]
+	for (auto it=MPVmodule.begin(); it!=MPVmodule.end(); it++)
+	{
+          std::tuple thisTuple = it->first;
+          int isEC = std::get<0>(it->first);
+          int layer = std::get<1>(it->first);
+          int phi = std::get<2>(it->first);
+          int eta = std::get<3>(it->first);
+          std::tuple thisPair = make_tuple(isEC, layer);
+          std::tuple thisTriplet = make_tuple(isEC, layer, eta);
+		std::cout << "EC=" <<isEC << " L=" << layer << " eta=" << eta << " MPV=" << it->second << std::endl;
+
+
+	  if (MPVSameEta.count(thisTriplet)<1)
+	  {
+	    TString titleLayer, titleEta, thisTitle;
+            formTitle(titleLayer, isEC, layer);
+	    titleEta.Form("eta%i", eta);
+            titleEta.ReplaceAll("-","m");
+            thisTitle.Form("MPVsameEta_%s_%s", titleLayer.Data(), titleEta.Data());
+	    float binWidth = 0.005;
+	    float minBin = 0.0;
+	    float maxBin = 2.0;
+	    int nbins = (maxBin-minBin)/binWidth;
+	    TString yTitle;
+	    yTitle.Form("Entries/%.3f", binWidth);
+	    MPVSameEta[thisTriplet] = new TH1F(thisTitle, thisTitle, nbins, minBin, maxBin);
+            thisTitle.Form("c_MPVsameEta_%s_%s", titleLayer.Data(), titleEta.Data());
+	    c_MPVSameEta[thisTriplet] = new TCanvas(thisTitle, thisTitle);
+	    MPVSameEta[thisTriplet]->GetXaxis()->SetTitle("MPV");
+	    MPVSameEta[thisTriplet]->GetYaxis()->SetTitle(yTitle);
+	  }
+
+          auto hist = MPVSameEta[thisTriplet];
+          auto canv = c_MPVSameEta[thisTriplet];
+	  canv->cd();
+          hist->Fill(it->second); //fill with the MPV value in the hist of corresponding eta
+        
+	}
+
+	std::cout << "MPVSameEta.size=" << MPVSameEta.size() << " c_MPVSameEta.size=" << c_MPVSameEta.size() << std::endl;
+
+	int countPage=0;
+	for (auto it=MPVSameEta.begin(); it!=MPVSameEta.end(); it++)
+	{
+          countPage++;
+	  it->second->Write();
+
+          int isEC = std::get<0>(it->first);
+          int layer = std::get<1>(it->first);
+          int eta = std::get<2>(it->first);
+          std::tuple thisPair = make_tuple(isEC, layer);
+          std::tuple thisTriplet = it->first;
+	  
+
+	  //add hists to pdf
+          auto hist = MPVSameEta[thisTriplet];
+          auto canv = c_MPVSameEta[thisTriplet];
+	  canv->cd();
+          gStyle->SetOptStat(111111);
+          hist->Draw(); //fill with the MPV value in the hist of corresponding eta
+	  std::cout << "countPage=" << countPage << std::endl;
+	  if(countPage==1) {
+	    canv->Print("MPVsameEta.pdf[");     // Opens output file for multipage
+	    canv->Print("MPVsameEta.pdf");     // First page with one histogram
+	  }
+	  if (countPage==MPVSameEta.size()) {
+	    canv->Print("MPVsameEta.pdf");     // First page with one histogram
+	    canv->Print("MPVsameEta.pdf]");   // Finished; close the multipage file
+	  }
+	  if (countPage<MPVSameEta.size() && countPage>1)
+	    canv->Print("MPVsameEta.pdf");     // First page with one histogram
+
+	  //Fill RMS per layer histograms
+	  if (RMSSameLayer.count(thisPair)<1)
+	  {
+	    TString titleLayer, thisTitle;
+            formTitle(titleLayer, isEC, layer);
+            thisTitle.Form("RMSsameLayer_%s", titleLayer.Data());
+	    float binWidth = 0.002;
+	    float minBin = 0.0;
+	    float maxBin = 0.5;
+	    int nbins = (maxBin-minBin)/binWidth;
+	    TString yTitle;
+	    yTitle.Form("Entries/%.3f", binWidth);
+	    RMSSameLayer[thisPair] = new TH1F(thisTitle, thisTitle, nbins, minBin, maxBin);
+            thisTitle.Form("c_RMSsameLayer_%s", titleLayer.Data());
+	    c_RMSSameLayer[thisPair] = new TCanvas(thisTitle, thisTitle);
+	    RMSSameLayer[thisPair]->GetXaxis()->SetTitle("RMS_{#eta}");
+	    RMSSameLayer[thisPair]->GetYaxis()->SetTitle(yTitle);
+	  }
+	  float rms = hist->GetStdDev();
+	  RMSSameLayer[thisPair]->Fill(rms);
+
+	  x_eta[thisPair].push_back(eta);
+	  y_rms[thisPair].push_back(rms);;
+	  //ex_eta[thisPair].push_back(0);
+	  //ey_rms[thisPair].push_back(0);
+
+	  //save rms,mean in dedicated maps
+	  //float rms = hist->GetStdDev();
+	  float mean = hist->GetMean();
+	  RMS_MPVSameEta[thisTriplet] = rms;
+	  mean_MPVSameEta[thisTriplet] = mean;
+
+	}
+
+	countPage=0;
+	for (auto it=RMSSameLayer.begin(); it!=RMSSameLayer.end(); it++)
+	{
+	  countPage++;
+          std::tuple thisPair = it->first;
+          auto hist = RMSSameLayer[thisPair];
+          auto canv = c_RMSSameLayer[thisPair];
+	  canv->cd();
+          gStyle->SetOptStat(111111);
+          hist->Draw(); //fill with the MPV value in the hist of corresponding eta
+	  hist->Write();
+	  canv->Write();
+	  if(countPage==1) {
+	    canv->Print("RMSSameLayer.pdf[");     // Opens output file for multipage
+	    canv->Print("RMSSameLayer.pdf");     // First page with one histogram
+	  }
+	  else if (countPage==RMSSameLayer.size()) {
+	    canv->Print("RMSSameLayer.pdf");     // First page with one histogram
+	    canv->Print("RMSSameLayer.pdf]");   // Finished; close the multipage file
+	  }
+	  else
+	    canv->Print("RMSSameLayer.pdf");     // First page with one histogram
+	}
+
+	countPage=0;
+	for (auto it=x_eta.begin(); it!=x_eta.end(); it++)
+	{
+	  countPage++;
+          std::tuple thisPair = it->first;
+          int isEC = std::get<0>(it->first);
+          int layer = std::get<1>(it->first);
+          std::tuple thisSinglet = make_tuple(isEC);
+
+	  if (RMSvsEta.count(thisPair)<1)
+	  {
+	    TString titleIsEc, titleLayer, thisTitle;
+	    if (c_RMSvsEta.count(thisSinglet)<1)
+	    {
+	      if (isEC==0) titleIsEc="Barrel";
+	      else if (isEC<0) titleIsEc="ECm2";
+	      else if (isEC>0) titleIsEc="EC2";
+              thisTitle.Form("c_RMSvsEta_%s", titleIsEc.Data());
+	      c_RMSvsEta[thisSinglet] = new TCanvas(thisTitle, thisTitle);
+	    }
+            formTitle(titleLayer, isEC, layer);
+	    RMSvsEta[thisPair] = new TGraph(x_eta[thisPair].size(), &(x_eta[thisPair][0]), &(y_rms[thisPair][0])); 
+            thisTitle.Form("RMSvsEta_%s", titleLayer.Data());
+	    RMSvsEta[thisPair]->SetTitle(thisTitle);
+	    RMSvsEta[thisPair]->GetXaxis()->SetTitle("module #eta");
+	    RMSvsEta[thisPair]->GetYaxis()->SetTitle("RMS_{#eta}");
+	  }
+          auto canv = c_RMSvsEta[thisSinglet];
+          auto graph = RMSvsEta[thisPair];
+          graph->SetMarkerColor(colors[countPage]);
+          graph->SetLineColor(colors[countPage]);
+          graph->SetMarkerStyle(21);
+	  canv->cd();
+	  canv->SetGrid();
+	  if (canv->GetListOfPrimitives()->First() == 0)
+	  {
+ 	    graph->Draw("ALP");
+	  }
+	  else
+	  {
+ 	    graph->Draw("LP");
+	  }
+	}
+
+	countPage=0;
+	for (auto it=c_RMSvsEta.begin(); it!=c_RMSvsEta.end(); it++)
+	{
+	  countPage++;
+	  auto canv = it->second;
+	  canv->BuildLegend();
+	  canv->Write();
+	  if(countPage==1) {
+	    canv->Print("RMSvsEta.pdf[");     // Opens output file for multipage
+	    canv->Print("RMSvsEta.pdf");     // First page with one histogram
+	  }
+	  else if (countPage==c_RMSvsEta.size()) {
+	    canv->Print("RMSvsEta.pdf");     // First page with one histogram
+	    canv->Print("RMSvsEta.pdf]");   // Finished; close the multipage file
+	  }
+	  else
+	    canv->Print("RMSvsEta.pdf");     // First page with one histogram
+	}
+
+
+
+
+
+
+
+std::map<std::tuple<int,int>,TCanvas*> c_RMSRMSSameLayer; //dEdxModule[IsEndcap][hitLayer]
+std::map<std::tuple<int,int>,TH1F*> RMSRMSSameLayer; //dEdxModule[IsEndcap][hitLayer]
+
+std::map<std::tuple<int>,TCanvas*> c_RMSRMSvsEta; //dEdxModule[IsEndcap] //Barrel or Endcap
+std::map<std::tuple<int,int>,std::vector<float>> x_eta_rms; //x[IsEndcap][hitLayer]
+std::map<std::tuple<int,int>,std::vector<float>> y_rms_rms; //y[IsEndcap][hitLayer]
+std::map<std::tuple<int,int>,TGraph*> RMSRMSvsEta; //x[IsEndcap][hitLayer]
+//std::map<std::tuple<int,int>,std::vector<float>> ex_eta; //x[IsEndcap][hitLayer]
+//std::map<std::tuple<int,int>,std::vector<float>> ey_rms; //y[IsEndcap][hitLayer]
+	for (auto it=dEdxModule.begin(); it!=dEdxModule.end(); it++)
+	{
+          std::tuple thisTuple = it->first;
+          int isEC = std::get<0>(it->first);
+          int layer = std::get<1>(it->first);
+          int phi = std::get<2>(it->first);
+          int eta = std::get<3>(it->first);
+          std::tuple thisPair = make_tuple(isEC, layer);
+          std::tuple thisTriplet = make_tuple(isEC, layer, eta);
+	  
+/////////////// TEMPORARY: TRY TO CHANGE X AXIS RANGE ///////////////////////////////
+//	  it->second->GetXaxis()->SetRangeUser(0,5);
+///////////////////// END TEMPORARY ////////////////////////////////////////////////////
+	  float rms = it->second->GetStdDev();
+
+/////////////// TEMPORARY: TRY TO USE FWHM INSTEAD OF RMS ///////////////////////////////
+//        int bin1 =    it->second->FindFirstBinAbove(it->second->GetMaximum()/2);
+//        int bin2 =    it->second->FindLastBinAbove(it->second->GetMaximum()/2);
+//        double fwhm = it->second->GetBinCenter(bin2) - it->second->GetBinCenter(bin1);
+//	rms = fwhm;
+///////////////////// END TEMPORARY ////////////////////////////////////////////////////
+
+
+		std::cout << "EC=" <<isEC << " L=" << layer << " eta=" << eta << " rms=" << rms << std::endl;
+
+
+	  if (RMSSameEta.count(thisTriplet)<1)
+	  {
+	    TString titleLayer, titleEta, thisTitle;
+            formTitle(titleLayer, isEC, layer);
+	    titleEta.Form("eta%i", eta);
+            titleEta.ReplaceAll("-","m");
+            thisTitle.Form("RMSsameEta_%s_%s", titleLayer.Data(), titleEta.Data());
+	    float binWidth = 0.005;
+	    //float binWidth = 0.05; // TEMPORARY FOR FWHM
+	    float minBin = 0.0;
+	    float maxBin = 1.0;
+	    int nbins = (maxBin-minBin)/binWidth;
+	    TString yTitle;
+	    yTitle.Form("Entries/%.3f", binWidth);
+	    RMSSameEta[thisTriplet] = new TH1F(thisTitle, thisTitle, nbins, minBin, maxBin);
+            thisTitle.Form("c_RMSsameEta_%s_%s", titleLayer.Data(), titleEta.Data());
+	    c_RMSSameEta[thisTriplet] = new TCanvas(thisTitle, thisTitle);
+	    RMSSameEta[thisTriplet]->GetXaxis()->SetTitle("RMS");
+	    RMSSameEta[thisTriplet]->GetYaxis()->SetTitle(yTitle);
+	  }
+
+	  
+          auto hist = RMSSameEta[thisTriplet];
+          auto canv = c_RMSSameEta[thisTriplet];
+	  canv->cd();
+          hist->Fill(rms); //fill with the MPV value in the hist of corresponding eta
+
+        
+	}
+
+	std::cout << "RMSSameEta.size=" << RMSSameEta.size() << " c_RMSSameEta.size=" << c_RMSSameEta.size() << std::endl;
+
+	countPage=0;
+	for (auto it=RMSSameEta.begin(); it!=RMSSameEta.end(); it++)
+	{
+          countPage++;
+	  it->second->Write();
+
+          int isEC = std::get<0>(it->first);
+          int layer = std::get<1>(it->first);
+          int eta = std::get<2>(it->first);
+          std::tuple thisPair = make_tuple(isEC, layer);
+          std::tuple thisTriplet = it->first;
+	  
+
+	  //add hists to pdf
+          auto hist = RMSSameEta[thisTriplet];
+          auto canv = c_RMSSameEta[thisTriplet];
+	  canv->cd();
+          gStyle->SetOptStat(111111);
+          hist->Draw(); //fill with the RMS value in the hist of corresponding eta
+	  std::cout << "countPage=" << countPage << std::endl;
+	  if(countPage==1) {
+	    canv->Print("RMSsameEta.pdf[");     // Opens output file for multipage
+	    canv->Print("RMSsameEta.pdf");     // First page with one histogram
+	  }
+	  if (countPage==RMSSameEta.size()) {
+	    canv->Print("RMSsameEta.pdf");     // First page with one histogram
+	    canv->Print("RMSsameEta.pdf]");   // Finished; close the multipage file
+	  }
+	  if (countPage<RMSSameEta.size() && countPage>1)
+	    canv->Print("RMSsameEta.pdf");     // First page with one histogram
+
+	  //Fill RMSRMS per layer histograms
+	  if (RMSRMSSameLayer.count(thisPair)<1)
+	  {
+	    TString titleLayer, thisTitle;
+            formTitle(titleLayer, isEC, layer);
+            thisTitle.Form("RMSRMSsameLayer_%s", titleLayer.Data());
+	    float binWidth = 0.002;
+	    float minBin = 0.0;
+	    float maxBin = 0.5;
+	    int nbins = (maxBin-minBin)/binWidth;
+	    TString yTitle;
+	    yTitle.Form("Entries/%.3f", binWidth);
+	    RMSRMSSameLayer[thisPair] = new TH1F(thisTitle, thisTitle, nbins, minBin, maxBin);
+            thisTitle.Form("c_RMSRMSsameLayer_%s", titleLayer.Data());
+	    c_RMSRMSSameLayer[thisPair] = new TCanvas(thisTitle, thisTitle);
+	    RMSRMSSameLayer[thisPair]->GetXaxis()->SetTitle("RMSRMS_{#eta}");
+	    RMSRMSSameLayer[thisPair]->GetYaxis()->SetTitle(yTitle);
+	  }
+	  float rms = hist->GetStdDev();
+	  RMSRMSSameLayer[thisPair]->Fill(rms);
+
+	  x_eta[thisPair].push_back(eta);
+	  y_rms[thisPair].push_back(rms);;
+	  //ex_eta[thisPair].push_back(0);
+	  //ey_rms[thisPair].push_back(0);
+
+	  //save rms,mean in dedicated maps
+	  //float rms = hist->GetStdDev();
+	  float mean = hist->GetMean();
+	  RMS_RMSSameEta[thisTriplet] = rms;
+	  mean_RMSSameEta[thisTriplet] = mean;
+
+	}
+
+	countPage=0;
+	for (auto it=RMSRMSSameLayer.begin(); it!=RMSRMSSameLayer.end(); it++)
+	{
+	  countPage++;
+          std::tuple thisPair = it->first;
+          auto hist = RMSRMSSameLayer[thisPair];
+          auto canv = c_RMSRMSSameLayer[thisPair];
+	  canv->cd();
+          gStyle->SetOptStat(111111);
+          hist->Draw(); //fill with the MPV value in the hist of corresponding eta
+	  hist->Write();
+	  canv->Write();
+	  if(countPage==1) {
+	    canv->Print("RMSRMSSameLayer.pdf[");     // Opens output file for multipage
+	    canv->Print("RMSRMSSameLayer.pdf");     // First page with one histogram
+	  }
+	  else if (countPage==RMSRMSSameLayer.size()) {
+	    canv->Print("RMSRMSSameLayer.pdf");     // First page with one histogram
+	    canv->Print("RMSRMSSameLayer.pdf]");   // Finished; close the multipage file
+	  }
+	  else
+	    canv->Print("RMSRMSSameLayer.pdf");     // First page with one histogram
+	}
+
+	countPage=0;
+	for (auto it=x_eta_rms.begin(); it!=x_eta_rms.end(); it++)
+	{
+	  countPage++;
+          std::tuple thisPair = it->first;
+          int isEC = std::get<0>(it->first);
+          int layer = std::get<1>(it->first);
+          std::tuple thisSinglet = make_tuple(isEC);
+
+	  if (RMSRMSvsEta.count(thisPair)<1)
+	  {
+	    TString titleIsEc, titleLayer, thisTitle;
+	    if (c_RMSRMSvsEta.count(thisSinglet)<1)
+	    {
+	      if (isEC==0) titleIsEc="Barrel";
+	      else if (isEC<0) titleIsEc="ECm2";
+	      else if (isEC>0) titleIsEc="EC2";
+              thisTitle.Form("c_RMSRMSvsEta_%s", titleIsEc.Data());
+	      c_RMSRMSvsEta[thisSinglet] = new TCanvas(thisTitle, thisTitle);
+	    }
+            formTitle(titleLayer, isEC, layer);
+	    RMSRMSvsEta[thisPair] = new TGraph(x_eta_rms[thisPair].size(), &(x_eta_rms[thisPair][0]), &(y_rms_rms[thisPair][0])); 
+            thisTitle.Form("RMSRMSvsEta_%s", titleLayer.Data());
+	    RMSRMSvsEta[thisPair]->SetTitle(thisTitle);
+	    RMSRMSvsEta[thisPair]->GetXaxis()->SetTitle("module #eta");
+	    RMSRMSvsEta[thisPair]->GetYaxis()->SetTitle("RMSRMS_{#eta}");
+	  }
+          auto canv = c_RMSRMSvsEta[thisSinglet];
+          auto graph = RMSRMSvsEta[thisPair];
+          graph->SetMarkerColor(colors[countPage]);
+          graph->SetLineColor(colors[countPage]);
+          graph->SetMarkerStyle(21);
+	  canv->cd();
+	  canv->SetGrid();
+	  if (canv->GetListOfPrimitives()->First() == 0)
+	  {
+ 	    graph->Draw("ALP");
+	  }
+	  else
+	  {
+ 	    graph->Draw("LP");
+	  }
+	}
+
+	countPage=0;
+	for (auto it=c_RMSRMSvsEta.begin(); it!=c_RMSRMSvsEta.end(); it++)
+	{
+	  countPage++;
+	  auto canv = it->second;
+	  canv->BuildLegend();
+	  canv->Write();
+	  if(countPage==1) {
+	    canv->Print("RMSRMSvsEta.pdf[");     // Opens output file for multipage
+	    canv->Print("RMSRMSvsEta.pdf");     // First page with one histogram
+	  }
+	  else if (countPage==c_RMSRMSvsEta.size()) {
+	    canv->Print("RMSRMSvsEta.pdf");     // First page with one histogram
+	    canv->Print("RMSRMSvsEta.pdf]");   // Finished; close the multipage file
+	  }
+	  else
+	    canv->Print("RMSRMSvsEta.pdf");     // First page with one histogram
+	}
+
+
+
+
+
+
+
    myOutFile->Close();
 
+	printOutliers();
 }//step3.C
 
 
