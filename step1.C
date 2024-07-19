@@ -257,6 +257,7 @@ void step1(){
 	
    int nSplit, nShared, nGoodClusters;
    int nTr = 0;
+   float pt = -10.0;
    int nTrSS = 0;
    int nTrFewSiHits = 0;
    float hot_Alpha, dEdxValue;
@@ -274,6 +275,7 @@ void step1(){
    TH1I *h1_entries  	= new TH1I("h1_entries","h1_entries",50000000,0,50000000);
    TH1I *h1_nEvents  	= new TH1I("nEvents","nEentries",50000000,0,50000000);
    TH1I *h1_nTracks  	= new TH1I("nTracks","nTracks",50000000,0,50000000);
+   TH1I *h1_pt  	= new TH1I("pt","pt",1000,0,100);
 
    std::map<std::tuple<int,int,int,int>,TH1F*> dEdxModule; //dEdxModule[IsEndcap][hitLayer][modulePhi][moduleEta]
    std::map<std::tuple<int,int,int,int>,float> MPVModule; //dEdxModule[IsEndcap][hitLayer][modulePhi][moduleEta]
@@ -306,6 +308,7 @@ void step1(){
 	TString moduleName; //name of histogram in dEdxModule, set by four numbers (isEC, layer, eta, phi)
   //loop on tracks
 	nTr= nTr+1; 
+	pt = *trackPt;
 	if(nTr%100000== 0)std::cout << nTr << std::endl;
 	nGoodClusters = 0; 
 	nTrFewSiHits = 0;
@@ -319,7 +322,8 @@ void step1(){
 	//if(fabs((*trackD0))> 1.5 || fabs((*trackZ0)*sin(*trackTheta)) > 1.5)continue;	
 	if(fabs((*trackD0))> 1.5)continue;	
 //a        if(fabs((*trackEta))> 1.6)continue;
-        if((*trackPt)< 10)continue;
+        if((*trackPt)< 2)continue;
+        h1_pt->Fill(pt);
 
 	//increase event counter after cuts
 	nEvents++;
@@ -405,6 +409,7 @@ void step1(){
     h1_phiModule->Write(); 
     h1_nEvents->Write();
     h1_nTracks->Write();
+    h1_pt->Write();
     
     int emptyHists = 0;
     int n_differentMaxBins = 0;
