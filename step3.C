@@ -8,7 +8,7 @@
 #include <iostream>
 #include <fstream>
 
-int ENTRIES_CUT = 2000;
+int ENTRIES_CUT = 1000;
 float REDCHI_MAX_CUT = 20;
 float REDCHI_MIN_CUT = 0.1;
 
@@ -102,6 +102,9 @@ std::map<std::tuple<int,int,int>,TCanvas*> c_RMSSameEta; //dEdxModule[IsEndcap][
 std::map<std::tuple<int,int,int>,TH1F*> RMSSameEta; //dEdxModule[IsEndcap][hitLayer][moduleEta]
 std::map<std::tuple<int,int,int>,float> RMS_RMSSameEta; //dEdxModule[IsEndcap][hitLayer][moduleEta]
 std::map<std::tuple<int,int,int>,float> mean_RMSSameEta; //dEdxModule[IsEndcap][hitLayer][moduleEta]
+
+std::map<std::tuple<int,int,int>,TCanvas*> c_MPVvsRMS; //dEdxModule[IsEndcap][hitLayer][moduleEta]
+std::map<std::tuple<int,int,int>,TH2F*> MPVvsRMS; //dEdxModule[IsEndcap][hitLayer][moduleEta]
 
 TString inputfile;
 
@@ -372,9 +375,22 @@ void fillVectors() {
       entModule[thisTuple] = entvalue;
       redchiModule[thisTuple] = redchivalue;
 
+      std::tuple thisTripletEta = make_tuple(isEC, layer, eta);
+      if (MPVvsRMS.count(thisTripletEta)<1)
+      {
+	TString title;
+        formTitle(title, isEC, layer);
+	TString longtitle;
+        longtitle.Form("MPVvsRMS_%s_eta%i", title.Data(), eta);
+        longtitle.ReplaceAll("-","m");
+  	MPVvsRMS[thisTripletEta] = new TH2F("h_"+longtitle, "h_"+longtitle, 100, 0, 1, 100, 0, 2);
+        c_MPVvsRMS[thisTripletEta] = new TCanvas("c_"+longtitle,"c_"+longtitle,200,10,600,480);
+      }
+      MPVvsRMS[thisTripletEta]->Fill(RMSvalue,MPVvalue);
+
       //use new error if it exists
       //(new error = from stdDev of even-odd distribution)
-      std::tuple thisTripletEta = make_tuple(isEC, layer, eta);
+      //std::tuple thisTripletEta = make_tuple(isEC, layer, eta);
       if (newMPVerror.find(thisTripletEta) != newMPVerror.end()) {
 	std::cout << "USING NEW MPV ERRORS!!!!!!!" << std::endl;
         MPVerrvalue = newMPVerror[thisTripletEta];
@@ -552,7 +568,7 @@ void printOutliers()
 
     if (isEC!=0) continue;  //skip endcap
     if (layer==0) continue; //skip IBL
-    if (entries<100) continue; //skip modules with low entries
+    if (entries<ENTRIES_CUT) continue; //skip modules with low entries
     
     bool bad = false;
     float dist = fabs((MPVvalue-mean)/rms);
@@ -1895,7 +1911,9 @@ std::map<std::tuple<int,int>,TGraph*> RMSvsEta; //x[IsEndcap][hitLayer]
           auto hist = MPVSameEta[thisTriplet];
           auto canv = c_MPVSameEta[thisTriplet];
 	  canv->cd();
-          hist->Fill(it->second); //fill with the MPV value in the hist of corresponding eta
+	  if (entModule[thisTuple]>ENTRIES_CUT) {
+            hist->Fill(it->second); //fill with the MPV value in the hist of corresponding eta
+	  }
         
 	}
 
@@ -2077,7 +2095,7 @@ std::map<std::tuple<int,int>,TGraph*> RMSRMSvsEta; //x[IsEndcap][hitLayer]
           int eta = std::get<3>(it->first);
           std::tuple thisPair = make_tuple(isEC, layer);
           std::tuple thisTriplet = make_tuple(isEC, layer, eta);
-	  
+
 /////////////// TEMPORARY: TRY TO CHANGE X AXIS RANGE ///////////////////////////////
 //	  it->second->GetXaxis()->SetRangeUser(0,5);
 ///////////////////// END TEMPORARY ////////////////////////////////////////////////////
@@ -2119,7 +2137,9 @@ std::map<std::tuple<int,int>,TGraph*> RMSRMSvsEta; //x[IsEndcap][hitLayer]
           auto hist = RMSSameEta[thisTriplet];
           auto canv = c_RMSSameEta[thisTriplet];
 	  canv->cd();
-          hist->Fill(rms); //fill with the MPV value in the hist of corresponding eta
+       	  if (entModule[thisTuple]>ENTRIES_CUT) { //skip modules with low entries 
+	    hist->Fill(rms); //fill with the MPV value in the hist of corresponding eta
+	  }
 
         
 	}
@@ -2279,8 +2299,37 @@ std::map<std::tuple<int,int>,TGraph*> RMSRMSvsEta; //x[IsEndcap][hitLayer]
 	}
 
 
+   countPage=0;
+   for (auto it=MPVvsRMS.begin(); it!=MPVvsRMS.end(); it++)
+   {
+      countPage++;
+      auto thisTripletEta = it->first;
+      auto canvas = c_MPVvsRMS[thisTripletEta];
+      canvas->cd();
+      auto hist = MPVvsRMS[thisTripletEta];
+      hist->Draw("COLZ");
+
+//      auto ps = (TPaveStats *)hist->GetListOfFunctions()->FindObject("title");
+//      ps->SetX1NDC(0.15); ps->SetX2NDC(0.55); canvas->Modified(); canvas->Update();
 
 
+
+
+      gStyle->SetOptStat(1111111);
+      gStyle->SetStatX(0.3);
+      MPVvsRMS[thisTripletEta]->Write();
+      c_MPVvsRMS[thisTripletEta]->Write();
+	  if(countPage==1) {
+	    c_MPVvsRMS[thisTripletEta]->Print("MPVvsRMS.pdf[");     // Opens output file for multipage
+	    c_MPVvsRMS[thisTripletEta]->Print("MPVvsRMS.pdf");     // First page with one histogram
+	  }
+	  if (countPage==MPVSameEta.size()) {
+	    c_MPVvsRMS[thisTripletEta]->Print("MPVvsRMS.pdf");     // First page with one histogram
+	    c_MPVvsRMS[thisTripletEta]->Print("MPVvsRMS.pdf]");   // Finished; close the multipage file
+	  }
+	  if (countPage<MPVSameEta.size() && countPage>1)
+	    c_MPVvsRMS[thisTripletEta]->Print("MPVvsRMS.pdf");     // First page with one histogram
+   }
 
 
 
