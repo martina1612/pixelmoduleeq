@@ -1,0 +1,5 @@
+#include <TH1F.h>
+#include <TF1.h>
+#include <string>
+
+void histoFit(TH1F* H_dEdx, std::string fitFunName, std::string fitFunType, float fitLeftMargin,  float fitRightMargin);
