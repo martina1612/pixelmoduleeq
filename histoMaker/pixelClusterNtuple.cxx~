@@ -63,6 +63,13 @@ namespace detGeo{
 int main(){
 
   TApplication app(0,NULL,NULL);
+
+  //Number of bins for the dEdx Histogram
+  int binsdEdx = 240;
+
+  // Limits for the dEdx Histogram
+  float XmindEdx = 0;
+  float XmaxdEdx = 9; 
    
   // Decleare the object of the pixelClusterNtuple class
   pixelClusterNtuple t;
@@ -109,12 +116,12 @@ int main(){
   TDirectory *dir_etaMod_BLayer = dir_etaMod->mkdir("B_Layer");
   TDirectory *dir_etaMod_Layer1 = dir_etaMod->mkdir("Layer_1");
   TDirectory *dir_etaMod_Layer2 = dir_etaMod->mkdir("Layer_2");
-  TDirectory *dir_etaMod_ECC_D1 = dir_etaMod->mkdir("EndCap_C_D1");
-  TDirectory *dir_etaMod_ECC_D2 = dir_etaMod->mkdir("EndCap_C_D2");
-  TDirectory *dir_etaMod_ECC_D3 = dir_etaMod->mkdir("EndCap_C_D3");
-  TDirectory *dir_etaMod_ECA_D1 = dir_etaMod->mkdir("EndCap_A_D1");
-  TDirectory *dir_etaMod_ECA_D2 = dir_etaMod->mkdir("EndCap_A_D2");
-  TDirectory *dir_etaMod_ECA_D3 = dir_etaMod->mkdir("EndCap_A_D3");
+  TDirectory *dir_etaMod_ECC_D1 = dir_etaMod->mkdir("EndCapC_D1");
+  TDirectory *dir_etaMod_ECC_D2 = dir_etaMod->mkdir("EndCapC_D2");
+  TDirectory *dir_etaMod_ECC_D3 = dir_etaMod->mkdir("EndCapC_D3");
+  TDirectory *dir_etaMod_ECA_D1 = dir_etaMod->mkdir("EndCapA_D1");
+  TDirectory *dir_etaMod_ECA_D2 = dir_etaMod->mkdir("EndCapA_D2");
+  TDirectory *dir_etaMod_ECA_D3 = dir_etaMod->mkdir("EndCapA_D3");
 
   /**************** IBL ****************/
   // Decleare histograms for B-layer
@@ -125,7 +132,7 @@ int main(){
   for(int i=0; i<static_cast<int>(detGeo::IBL_etaM.size()); i++){
     for(int j=0; j<static_cast<int>(detGeo::IBL_phiM.size()); j++){
       string h_name = "IBL_dEdx_etaM_" + to_string(detGeo::IBL_etaM[i]) + "_phiM_" + to_string(detGeo::IBL_phiM[j]);
-      TH1F *h_tmp = new TH1F(h_name.c_str(),h_name.c_str(),100,0,15);
+      TH1F *h_tmp = new TH1F(h_name.c_str(),h_name.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
       h_tmp->SetName(h_name.c_str());
       h_dEdx_IBL_module[i][j] = h_tmp; 
     }
@@ -134,7 +141,7 @@ int main(){
   // Eta modules slices
   for(int i=0; i<static_cast<int>(detGeo::IBL_etaM.size()); i++){
     string h_name = "IBL_dEdx_etaM_" + to_string(detGeo::IBL_etaM[i]); 
-    TH1F *h_tmp = new TH1F(h_name.c_str(),h_name.c_str(),100,0,15);
+    TH1F *h_tmp = new TH1F(h_name.c_str(),h_name.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
     h_dEdx_IBL_etaM.push_back(h_tmp);
     h_tmp->SetName(h_name.c_str());
   }
@@ -148,7 +155,7 @@ int main(){
   for(int i=0; i<static_cast<int>(detGeo::Blayer_etaM.size()); i++){
     for(int j=0; j<static_cast<int>(detGeo::Blayer_phiM.size()); j++){
       string h_name = "B_layer_dEdx_etaM_" + to_string(detGeo::Blayer_etaM[i]) + "_phiM_" + to_string(detGeo::Blayer_phiM[j]);
-      TH1F *h_tmp = new TH1F(h_name.c_str(),h_name.c_str(),100,0,15);
+      TH1F *h_tmp = new TH1F(h_name.c_str(),h_name.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
       h_tmp->SetName(h_name.c_str());
       h_dEdx_Blayer_module[i][j] = h_tmp; 
     }
@@ -157,7 +164,7 @@ int main(){
   // Eta modules slices
   for(int i=0; i<static_cast<int>(detGeo::Blayer_etaM.size()); i++){
     string h_name = "B_layer_dEdx_etaM_" + to_string(detGeo::Blayer_etaM[i]); 
-    TH1F *h_tmp = new TH1F(h_name.c_str(),h_name.c_str(),100,0,15);
+    TH1F *h_tmp = new TH1F(h_name.c_str(),h_name.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
     h_dEdx_Blayer_etaM.push_back(h_tmp);
     h_tmp->SetName(h_name.c_str());
   }
@@ -172,7 +179,7 @@ int main(){
   for(int i=0; i<static_cast<int>(detGeo::Layer1_etaM.size()); i++){
     for(int j=0; j<static_cast<int>(detGeo::Layer1_phiM.size()); j++){
       string h_name = "Layer1_dEdx_etaM_" + to_string(detGeo::Layer1_etaM[i]) + "_phiM_" + to_string(detGeo::Layer1_phiM[j]);
-      TH1F *h_tmp = new TH1F(h_name.c_str(),h_name.c_str(),100,0,15);
+      TH1F *h_tmp = new TH1F(h_name.c_str(),h_name.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
       h_tmp->SetName(h_name.c_str());
       h_dEdx_Layer1_module[i][j] = h_tmp; 
     }
@@ -181,7 +188,7 @@ int main(){
   // Eta modules slices
   for(int i=0; i<static_cast<int>(detGeo::Layer1_etaM.size()); i++){
     string h_name = "Layer1_dEdx_etaM_" + to_string(detGeo::Layer1_etaM[i]); 
-    TH1F *h_tmp = new TH1F(h_name.c_str(),h_name.c_str(),100,0,15);
+    TH1F *h_tmp = new TH1F(h_name.c_str(),h_name.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
     h_dEdx_Layer1_etaM.push_back(h_tmp);
     h_tmp->SetName(h_name.c_str());
   }
@@ -195,7 +202,7 @@ int main(){
   for(int i=0; i<static_cast<int>(detGeo::Layer2_etaM.size()); i++){
     for(int j=0; j<static_cast<int>(detGeo::Layer2_phiM.size()); j++){
       string h_name = "Layer2_dEdx_etaM_" + to_string(detGeo::Layer2_etaM[i]) + "_phiM_" + to_string(detGeo::Layer2_phiM[j]);
-      TH1F *h_tmp = new TH1F(h_name.c_str(),h_name.c_str(),100,0,15);
+      TH1F *h_tmp = new TH1F(h_name.c_str(),h_name.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
       h_tmp->SetName(h_name.c_str());
       h_dEdx_Layer2_module[i][j] = h_tmp; 
     }
@@ -204,7 +211,7 @@ int main(){
   // Eta modules slices
   for(int i=0; i<static_cast<int>(detGeo::Layer2_etaM.size()); i++){
     string h_name = "Layer2_dEdx_etaM_" + to_string(detGeo::Layer2_etaM[i]); 
-    TH1F *h_tmp = new TH1F(h_name.c_str(),h_name.c_str(),100,0,15);
+    TH1F *h_tmp = new TH1F(h_name.c_str(),h_name.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
     h_dEdx_Layer2_etaM.push_back(h_tmp);
     h_tmp->SetName(h_name.c_str());
   }
@@ -223,17 +230,17 @@ int main(){
     for(int j=0; j<static_cast<int>(detGeo::EC_phiM.size()); j++){
       // D1
       string h_name_d1 = "ECC_D1_dEdx_etaM_" + to_string(detGeo::EC_etaM[i]) + "_phiM_" + to_string(detGeo::EC_phiM[j]);
-      TH1F *h_tmp_d1 = new TH1F(h_name_d1.c_str(),h_name_d1.c_str(),100,0,15);
+      TH1F *h_tmp_d1 = new TH1F(h_name_d1.c_str(),h_name_d1.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
       h_tmp_d1->SetName(h_name_d1.c_str());
       h_dEdx_ECC_D1_module[i][j] = h_tmp_d1;
       // D2
       string h_name_d2 = "ECC_D2_dEdx_etaM_" + to_string(detGeo::EC_etaM[i]) + "_phiM_" + to_string(detGeo::EC_phiM[j]);
-      TH1F *h_tmp_d2 = new TH1F(h_name_d2.c_str(),h_name_d2.c_str(),100,0,15);
+      TH1F *h_tmp_d2 = new TH1F(h_name_d2.c_str(),h_name_d2.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
       h_tmp_d2->SetName(h_name_d2.c_str());
       h_dEdx_ECC_D2_module[i][j] = h_tmp_d2;
       // D3
       string h_name_d3 = "ECC_D3_dEdx_etaM_" + to_string(detGeo::EC_etaM[i]) + "_phiM_" + to_string(detGeo::EC_phiM[j]);
-      TH1F *h_tmp_d3 = new TH1F(h_name_d3.c_str(),h_name_d3.c_str(),100,0,15);
+      TH1F *h_tmp_d3 = new TH1F(h_name_d3.c_str(),h_name_d3.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
       h_tmp_d3->SetName(h_name_d3.c_str());
       h_dEdx_ECC_D3_module[i][j] = h_tmp_d3; 
     }
@@ -243,17 +250,17 @@ int main(){
   for(int i=0; i<static_cast<int>(detGeo::EC_etaM.size()); i++){
     //D1
     string h_name_d1 = "ECC_D1_dEdx_etaM_" + to_string(detGeo::EC_etaM[i]); 
-    TH1F *h_tmp_d1 = new TH1F(h_name_d1.c_str(),h_name_d1.c_str(),100,0,15);
+    TH1F *h_tmp_d1 = new TH1F(h_name_d1.c_str(),h_name_d1.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
     h_dEdx_ECC_D1_etaM.push_back(h_tmp_d1);
     h_tmp_d1->SetName(h_name_d1.c_str());
     //D2
     string h_name_d2 = "ECC_D2_dEdx_etaM_" + to_string(detGeo::EC_etaM[i]); 
-    TH1F *h_tmp_d2 = new TH1F(h_name_d2.c_str(),h_name_d2.c_str(),100,0,15);
+    TH1F *h_tmp_d2 = new TH1F(h_name_d2.c_str(),h_name_d2.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
     h_dEdx_ECC_D2_etaM.push_back(h_tmp_d2);
     h_tmp_d2->SetName(h_name_d2.c_str());
     //D3
     string h_name_d3 = "ECC_D3_dEdx_etaM_" + to_string(detGeo::EC_etaM[i]); 
-    TH1F *h_tmp_d3 = new TH1F(h_name_d3.c_str(),h_name_d3.c_str(),100,0,15);
+    TH1F *h_tmp_d3 = new TH1F(h_name_d3.c_str(),h_name_d3.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
     h_dEdx_ECC_D3_etaM.push_back(h_tmp_d3);
     h_tmp_d3->SetName(h_name_d3.c_str());
   }
@@ -272,17 +279,17 @@ int main(){
     for(int j=0; j<static_cast<int>(detGeo::EC_phiM.size()); j++){
       // D1
       string h_name_d1 = "ECA_D1_dEdx_etaM_" + to_string(detGeo::EC_etaM[i]) + "_phiM_" + to_string(detGeo::EC_phiM[j]);
-      TH1F *h_tmp_d1 = new TH1F(h_name_d1.c_str(),h_name_d1.c_str(),100,0,15);
+      TH1F *h_tmp_d1 = new TH1F(h_name_d1.c_str(),h_name_d1.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
       h_tmp_d1->SetName(h_name_d1.c_str());
       h_dEdx_ECA_D1_module[i][j] = h_tmp_d1;
       // D2
       string h_name_d2 = "ECA_D2_dEdx_etaM_" + to_string(detGeo::EC_etaM[i]) + "_phiM_" + to_string(detGeo::EC_phiM[j]);
-      TH1F *h_tmp_d2 = new TH1F(h_name_d2.c_str(),h_name_d2.c_str(),100,0,15);
+      TH1F *h_tmp_d2 = new TH1F(h_name_d2.c_str(),h_name_d2.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
       h_tmp_d2->SetName(h_name_d2.c_str());
       h_dEdx_ECA_D2_module[i][j] = h_tmp_d2;
       // D3
       string h_name_d3 = "ECA_D3_dEdx_etaM_" + to_string(detGeo::EC_etaM[i]) + "_phiM_" + to_string(detGeo::EC_phiM[j]);
-      TH1F *h_tmp_d3 = new TH1F(h_name_d3.c_str(),h_name_d3.c_str(),100,0,15);
+      TH1F *h_tmp_d3 = new TH1F(h_name_d3.c_str(),h_name_d3.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
       h_tmp_d3->SetName(h_name_d3.c_str());
       h_dEdx_ECA_D3_module[i][j] = h_tmp_d3; 
     }
@@ -292,17 +299,17 @@ int main(){
   for(int i=0; i<static_cast<int>(detGeo::EC_etaM.size()); i++){
     //D1
     string h_name_d1 = "ECA_D1_dEdx_etaM_" + to_string(detGeo::EC_etaM[i]); 
-    TH1F *h_tmp_d1 = new TH1F(h_name_d1.c_str(),h_name_d1.c_str(),100,0,15);
+    TH1F *h_tmp_d1 = new TH1F(h_name_d1.c_str(),h_name_d1.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
     h_dEdx_ECA_D1_etaM.push_back(h_tmp_d1);
     h_tmp_d1->SetName(h_name_d1.c_str());
     //D2
     string h_name_d2 = "ECA_D2_dEdx_etaM_" + to_string(detGeo::EC_etaM[i]); 
-    TH1F *h_tmp_d2 = new TH1F(h_name_d2.c_str(),h_name_d2.c_str(),100,0,15);
+    TH1F *h_tmp_d2 = new TH1F(h_name_d2.c_str(),h_name_d2.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
     h_dEdx_ECA_D2_etaM.push_back(h_tmp_d2);
     h_tmp_d2->SetName(h_name_d2.c_str());
     //D3
     string h_name_d3 = "ECA_D3_dEdx_etaM_" + to_string(detGeo::EC_etaM[i]); 
-    TH1F *h_tmp_d3 = new TH1F(h_name_d3.c_str(),h_name_d3.c_str(),100,0,15);
+    TH1F *h_tmp_d3 = new TH1F(h_name_d3.c_str(),h_name_d3.c_str(),binsdEdx,XmindEdx,XmaxdEdx);
     h_dEdx_ECA_D3_etaM.push_back(h_tmp_d3);
     h_tmp_d3->SetName(h_name_d3.c_str());
   }
@@ -326,81 +333,84 @@ int main(){
       
       // Loop over the clusters
       for(int c=0; c< static_cast<int>((*v_clu_on_trk_dEdx)[t].size());c++){
+
+	// Controll that dEdx is positive
+	if(static_cast<int>((*v_clu_on_trk_dEdx)[t][c]>=0)){
+	    // Define etaM and phiM index to map etaM/phiM into the correct position in the TH1F array 
+	    int etaM_index_pix = (*v_clu_on_trk_etaM)[t][c] + 6;
+	    int etaM_index_IBL = (*v_clu_on_trk_etaM)[t][c] + 10;
+	    int phiM_index = (*v_clu_on_trk_phiM)[t][c];
+	    int etaM_index_ec = (*v_clu_on_trk_etaM)[t][c]; 
+
+	    //Selecting IBL clusters
+	    if( (*v_clu_on_trk_bec)[t][c]==detGeo::isBarrel && (*v_clu_on_trk_layer)[t][c]==detGeo::isIBL){
+	      // Filling histograms for the etaM slices
+	      h_dEdx_IBL_etaM[etaM_index_IBL]->Fill((*v_clu_on_trk_dEdx)[t][c]);
+	      h_dEdx_IBL_module[etaM_index_IBL][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
+	    }
 	
-	// Define etaM and phiM index to map etaM/phiM into the correct position in the TH1F array 
-	int etaM_index_pix = (*v_clu_on_trk_etaM)[t][c] + 6;
-	int etaM_index_IBL = (*v_clu_on_trk_etaM)[t][c] + 10;
-	int phiM_index = (*v_clu_on_trk_phiM)[t][c];
-	int etaM_index_ec = (*v_clu_on_trk_etaM)[t][c]; 
+	    //Selecting B-layer clusters
+	    else if( (*v_clu_on_trk_bec)[t][c]==detGeo::isBarrel && (*v_clu_on_trk_layer)[t][c]==detGeo::isBlayer){
+	      // Filling histograms for the etaM slices
+	      h_dEdx_Blayer_etaM[etaM_index_pix]->Fill((*v_clu_on_trk_dEdx)[t][c]);
+	      h_dEdx_Blayer_module[etaM_index_pix][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
+	    }
 
-	//Selecting IBL clusters
-	if( (*v_clu_on_trk_bec)[t][c]==detGeo::isBarrel && (*v_clu_on_trk_layer)[t][c]==detGeo::isIBL){
-	  // Filling histograms for the etaM slices
-	  h_dEdx_IBL_etaM[etaM_index_IBL]->Fill((*v_clu_on_trk_dEdx)[t][c]);
-	  h_dEdx_IBL_module[etaM_index_IBL][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
-	}
-	
-	//Selecting B-layer clusters
-	if( (*v_clu_on_trk_bec)[t][c]==detGeo::isBarrel && (*v_clu_on_trk_layer)[t][c]==detGeo::isBlayer){
-	  // Filling histograms for the etaM slices
-	  h_dEdx_Blayer_etaM[etaM_index_pix]->Fill((*v_clu_on_trk_dEdx)[t][c]);
-	  h_dEdx_Blayer_module[etaM_index_pix][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
-	}
+	    //Selecting Layer1 clusters
+	    else if( (*v_clu_on_trk_bec)[t][c]==detGeo::isBarrel && (*v_clu_on_trk_layer)[t][c]==detGeo::isLayer1){
+	      // Filling histograms for the etaM slices
+	      h_dEdx_Layer1_etaM[etaM_index_pix]->Fill((*v_clu_on_trk_dEdx)[t][c]);
+	      h_dEdx_Layer1_module[etaM_index_pix][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
+	    }
 
-	//Selecting Layer1 clusters
-	if( (*v_clu_on_trk_bec)[t][c]==detGeo::isBarrel && (*v_clu_on_trk_layer)[t][c]==detGeo::isLayer1){
-	  // Filling histograms for the etaM slices
-	  h_dEdx_Layer1_etaM[etaM_index_pix]->Fill((*v_clu_on_trk_dEdx)[t][c]);
-	  h_dEdx_Layer1_module[etaM_index_pix][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
-	}
+	    //Selecting Layer1 clusters
+	    else if( (*v_clu_on_trk_bec)[t][c]==detGeo::isBarrel && (*v_clu_on_trk_layer)[t][c]==detGeo::isLayer2){
+	      // Filling histograms for the etaM slices
+	      h_dEdx_Layer2_etaM[etaM_index_pix]->Fill((*v_clu_on_trk_dEdx)[t][c]);
+	      h_dEdx_Layer2_module[etaM_index_pix][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
+	    }
 
-	//Selecting Layer1 clusters
-	if( (*v_clu_on_trk_bec)[t][c]==detGeo::isBarrel && (*v_clu_on_trk_layer)[t][c]==detGeo::isLayer2){
-	  // Filling histograms for the etaM slices
-	  h_dEdx_Layer2_etaM[etaM_index_pix]->Fill((*v_clu_on_trk_dEdx)[t][c]);
-	  h_dEdx_Layer2_module[etaM_index_pix][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
-	}
+	    //Selecting ECC D1 clusters
+	    else if( (*v_clu_on_trk_bec)[t][c]==detGeo::isECC && (*v_clu_on_trk_layer)[t][c]==detGeo::isD1){
+	      // Filling histograms for the etaM slices
+	      h_dEdx_ECC_D1_etaM[etaM_index_ec]->Fill((*v_clu_on_trk_dEdx)[t][c]);
+	      h_dEdx_ECC_D1_module[etaM_index_ec][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
+	    }
 
-	//Selecting ECC D1 clusters
-	if( (*v_clu_on_trk_bec)[t][c]==detGeo::isECC && (*v_clu_on_trk_layer)[t][c]==detGeo::isD1){
-	  // Filling histograms for the etaM slices
-	  h_dEdx_ECC_D1_etaM[etaM_index_ec]->Fill((*v_clu_on_trk_dEdx)[t][c]);
-	  h_dEdx_ECC_D1_module[etaM_index_ec][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
-	}
+	    //Selecting ECC D2 clusters
+	    else if( (*v_clu_on_trk_bec)[t][c]==detGeo::isECC && (*v_clu_on_trk_layer)[t][c]==detGeo::isD2){
+	      // Filling histograms for the etaM slices
+	      h_dEdx_ECC_D2_etaM[etaM_index_ec]->Fill((*v_clu_on_trk_dEdx)[t][c]);
+	      h_dEdx_ECC_D2_module[etaM_index_ec][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
+	    }
 
-	//Selecting ECC D2 clusters
-	if( (*v_clu_on_trk_bec)[t][c]==detGeo::isECC && (*v_clu_on_trk_layer)[t][c]==detGeo::isD2){
-	  // Filling histograms for the etaM slices
-	  h_dEdx_ECC_D2_etaM[etaM_index_ec]->Fill((*v_clu_on_trk_dEdx)[t][c]);
-	  h_dEdx_ECC_D2_module[etaM_index_ec][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
-	}
+	    //Selecting ECC D3 clusters
+	    else if( (*v_clu_on_trk_bec)[t][c]==detGeo::isECC && (*v_clu_on_trk_layer)[t][c]==detGeo::isD3){
+	      // Filling histograms for the etaM slices
+	      h_dEdx_ECC_D3_etaM[etaM_index_ec]->Fill((*v_clu_on_trk_dEdx)[t][c]);
+	      h_dEdx_ECC_D3_module[etaM_index_ec][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
+	    }
 
-	//Selecting ECC D3 clusters
-	if( (*v_clu_on_trk_bec)[t][c]==detGeo::isECC && (*v_clu_on_trk_layer)[t][c]==detGeo::isD3){
-	  // Filling histograms for the etaM slices
-	  h_dEdx_ECC_D3_etaM[etaM_index_ec]->Fill((*v_clu_on_trk_dEdx)[t][c]);
-	  h_dEdx_ECC_D3_module[etaM_index_ec][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
-	}
+	    //Selecting ECA D1 clusters
+	    if( (*v_clu_on_trk_bec)[t][c]==detGeo::isECA && (*v_clu_on_trk_layer)[t][c]==detGeo::isD1){
+	      // Filling histograms for the etaM slices
+	      h_dEdx_ECA_D1_etaM[etaM_index_ec]->Fill((*v_clu_on_trk_dEdx)[t][c]);
+	      h_dEdx_ECA_D1_module[etaM_index_ec][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
+	    }
 
-	//Selecting ECA D1 clusters
-	if( (*v_clu_on_trk_bec)[t][c]==detGeo::isECA && (*v_clu_on_trk_layer)[t][c]==detGeo::isD1){
-	  // Filling histograms for the etaM slices
-	  h_dEdx_ECA_D1_etaM[etaM_index_ec]->Fill((*v_clu_on_trk_dEdx)[t][c]);
-	  h_dEdx_ECA_D1_module[etaM_index_ec][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
-	}
+	    //Selecting ECA D2 clusters
+	    else if( (*v_clu_on_trk_bec)[t][c]==detGeo::isECA && (*v_clu_on_trk_layer)[t][c]==detGeo::isD2){
+	      // Filling histograms for the etaM slices
+	      h_dEdx_ECA_D2_etaM[etaM_index_ec]->Fill((*v_clu_on_trk_dEdx)[t][c]);
+	      h_dEdx_ECA_D2_module[etaM_index_ec][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
+	    }
 
-	//Selecting ECA D2 clusters
-	if( (*v_clu_on_trk_bec)[t][c]==detGeo::isECA && (*v_clu_on_trk_layer)[t][c]==detGeo::isD2){
-	  // Filling histograms for the etaM slices
-	  h_dEdx_ECA_D2_etaM[etaM_index_ec]->Fill((*v_clu_on_trk_dEdx)[t][c]);
-	  h_dEdx_ECA_D2_module[etaM_index_ec][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
-	}
-
-	//Selecting ECA D3 clusters
-	if( (*v_clu_on_trk_bec)[t][c]==detGeo::isECA && (*v_clu_on_trk_layer)[t][c]==detGeo::isD3){
-	  // Filling histograms for the etaM slices
-	  h_dEdx_ECA_D3_etaM[etaM_index_ec]->Fill((*v_clu_on_trk_dEdx)[t][c]);
-	  h_dEdx_ECA_D3_module[etaM_index_ec][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
+	    //Selecting ECA D3 clusters
+	    else if( (*v_clu_on_trk_bec)[t][c]==detGeo::isECA && (*v_clu_on_trk_layer)[t][c]==detGeo::isD3){
+	      // Filling histograms for the etaM slices
+	      h_dEdx_ECA_D3_etaM[etaM_index_ec]->Fill((*v_clu_on_trk_dEdx)[t][c]);
+	      h_dEdx_ECA_D3_module[etaM_index_ec][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
+	    }
 	}
       }
     }
@@ -486,7 +496,7 @@ int main(){
     string dir_name = "etaM_" + to_string(detGeo::Layer2_etaM[i]);
     TDirectory *dir_etaM = dir_mod_Layer2->mkdir(dir_name.c_str());
     dir_etaM->cd();
-    for(int j=0; j<static_cast<int>(detGeo::Layer1_phiM.size()); j++){
+    for(int j=0; j<static_cast<int>(detGeo::Layer2_phiM.size()); j++){
       h_dEdx_Layer2_module[i][j]->Write(); 
     }
   }

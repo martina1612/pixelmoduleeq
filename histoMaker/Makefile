@@ -10,7 +10,5 @@ pixelClusterNtuple.o: pixelClusterNtuple.C
 pixelClusterNtuple : pixelClusterNtuple.cxx pixelClusterNtuple.o
 	$(CC) $(CFLAGS) -o pixelClusterNtuple pixelClusterNtuple.cxx pixelClusterNtuple.o $(CFLAGSROOT)
 
-pixelClusterNtuple_debug : pixelClusterNtuple_debug.cxx pixelClusterNtuple.o
-	$(CC) $(CFLAGS) -o pixelClusterNtuple_debug pixelClusterNtuple_debug.cxx pixelClusterNtuple.o $(CFLAGSROOT)
 clean:
 	rm *.o
