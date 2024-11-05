@@ -14,9 +14,11 @@
 #include <TKey.h>
 #include <TObject.h>
 #include "TROOT.h"
+#include <TH2.h>
 
 // Fit library
 #include "fitClass.h"
+#include "Atlas_style.h"
 
 using namespace std;
 
@@ -65,6 +67,8 @@ namespace detGeo{
 }
 
 int main() {
+
+  //AtlasStyle(); 
 
   // Run number
   int run_num = 452241;
@@ -173,11 +177,35 @@ int main() {
   } else {
     fitDir = topDir->mkdir("Fit_Eta_Phi_Modules");
   }
-    
+
+  // Directory to store the maps 2D of mpv, chi2R and Nentries
+  // Name of the directory of the 2D maps
+  string map2D_dirName = "Maps_2D_plot_etaModule";
+  
+  TDirectory *mapDir = nullptr;
+  
+  if (topDir->GetDirectory(map2D_dirName.c_str())){
+    mapDir = topDir->GetDirectory(map2D_dirName.c_str());
+  } else {
+    mapDir = topDir->mkdir(map2D_dirName.c_str());
+  } 
   
   // Reading the histograms in the file per each layer and eta/phi module
   // Loop over detector's layer
   for (const string& layer : v_layer) {
+
+    // Moving to the top directory
+    topDir->cd(); 
+    
+    // Declare TH2 for mpv, chi2, nentries maps
+    string mpv_2D_name = "Modules_mpv_map_"+layer; 
+    TH2D *mpv_2D = new TH2D(mpv_2D_name.c_str(),mpv_2D_name.c_str(), static_cast<int>(m_etaM[layer]->size()), (*m_etaM[layer])[0]-0.5, (*m_etaM[layer])[m_etaM[layer]->size()-1]+0.5, static_cast<int>(m_phiM[layer]->size()), (*m_phiM[layer])[0]-0.5, (*m_phiM[layer])[m_phiM[layer]->size()-1]+0.5);
+
+    string chi2R_2D_name = "Modules_chi2R_map_"+layer; 
+    TH2D *chi2R_2D = new TH2D(chi2R_2D_name.c_str(),chi2R_2D_name.c_str(), static_cast<int>(m_etaM[layer]->size()), (*m_etaM[layer])[0]-0.5, (*m_etaM[layer])[m_etaM[layer]->size()-1]+0.5, static_cast<int>(m_phiM[layer]->size()), (*m_phiM[layer])[0]-0.5, (*m_phiM[layer])[m_phiM[layer]->size()-1]+0.5);
+
+    string Nentries_2D_name = "Modules_Nentries_map_"+layer; 
+    TH2D *Nentries_2D = new TH2D(Nentries_2D_name.c_str(),Nentries_2D_name.c_str(), static_cast<int>(m_etaM[layer]->size()), (*m_etaM[layer])[0]-0.5, (*m_etaM[layer])[m_etaM[layer]->size()-1]+0.5, static_cast<int>(m_phiM[layer]->size()), (*m_phiM[layer])[0]-0.5, (*m_phiM[layer])[m_phiM[layer]->size()-1]+0.5);
 
     // Creating Directory to store the fit results
     fitDir->cd();
@@ -187,7 +215,7 @@ int main() {
     } else {
        layerDir = fitDir->mkdir(layer.c_str());
     }
-  
+
     // Loop over eta modules
     for (const int& etaM : *m_etaM[layer]){
       // Creating Dir to store the fit results
@@ -266,8 +294,57 @@ int main() {
 	    cout << "File " << h_dEdx->GetName() << " saved to " << fileName << endl;
 	    h_dEdx->Write();
 	  }
+
+	  // Filling 2D maps with mpv, chi2R and entries
+	  int binX = mpv_2D->GetXaxis()->FindBin(etaM);
+	  int binY = mpv_2D->GetYaxis()->FindBin(phiM);
+	  int bin_n = mpv_2D->GetBin(binX, binY,0);
+	  mpv_2D->SetBinContent(bin_n, mpv);
+	  chi2R_2D->SetBinContent(bin_n, chi2R);
+	  Nentries_2D->SetBinContent(bin_n, dEdx_N_entries); 
+	  
 	}
       }
+    }
+
+    // Saving 2D maps of mpv, chi2R, entries in the root file
+    // Going back to the top Dir
+    topDir->cd();
+    mapDir->cd();
+    
+    // Setting proper axis label
+    mpv_2D->GetXaxis()->SetTitle("#eta Module");
+    mpv_2D->SetMinimum(0); 
+    mpv_2D->GetYaxis()->SetTitle("#phi Module");
+
+    chi2R_2D->GetXaxis()->SetTitle("#eta Module");
+    chi2R_2D->SetMinimum(0); 
+    chi2R_2D->GetYaxis()->SetTitle("#phi Module");
+
+    Nentries_2D->GetXaxis()->SetTitle("#eta Module");
+    Nentries_2D->GetYaxis()->SetTitle("#phi Module");
+    
+    // Saving maps 2D
+    // mpv
+    if(mapDir->Get(mpv_2D->GetName())){
+      cout << "File " << mpv_2D->GetName() << " already exist, not saving it" << endl; 
+    } else {
+      cout << "File " << mpv_2D->GetName() << " saved to " << fileName << endl;
+      mpv_2D->Write();
+    }
+    // chi2R
+    if(mapDir->Get(chi2R_2D->GetName())){
+      cout << "File " << chi2R_2D->GetName() << " already exist, not saving it" << endl; 
+    } else {
+      cout << "File " << chi2R_2D->GetName() << " saved to " << fileName << endl;
+      chi2R_2D->Write();
+    }
+    // N_entries
+    if(mapDir->Get(Nentries_2D->GetName())){
+      cout << "File " << Nentries_2D->GetName() << " already exist, not saving it" << endl; 
+    } else {
+      cout << "File " << Nentries_2D->GetName() << " saved to " << fileName << endl;
+      Nentries_2D->Write();
     }
   }
 
@@ -286,11 +363,35 @@ int main() {
   } else {
     fitDir_slice = topDir->mkdir("Fit_Eta_Modules_Slice");
   }
+
+  // Name of the directory of the 2D maps
+  string mapSlice2D_dirName = "Maps_2D_plot_etaSlices";
+  
+  TDirectory *mapSliceDir = nullptr;
+  
+  if (topDir->GetDirectory(mapSlice2D_dirName.c_str())){
+    mapSliceDir = topDir->GetDirectory(mapSlice2D_dirName.c_str());
+  } else {
+    mapSliceDir = topDir->mkdir(mapSlice2D_dirName.c_str());
+  } 
+    
   
   // Reading the histograms in the file per each layer and eta/phi module
   // Loop over detector's layer
   for (const string& layer : v_layer) {
 
+    
+    // Declare TH2 for mpv, chi2, nentries maps
+    string mpv_2D_name = "Slice_mpv_map_"+layer; 
+    TH2D *mpv_2D = new TH2D(mpv_2D_name.c_str(),mpv_2D_name.c_str(), static_cast<int>(m_etaM[layer]->size()), (*m_etaM[layer])[0]-0.5, (*m_etaM[layer])[m_etaM[layer]->size()-1]+0.5, 1, -0.5, +0.5);
+
+    string chi2R_2D_name = "Slice_chi2R_map_"+layer; 
+    TH2D *chi2R_2D = new TH2D(chi2R_2D_name.c_str(),chi2R_2D_name.c_str(), static_cast<int>(m_etaM[layer]->size()), (*m_etaM[layer])[0]-0.5, (*m_etaM[layer])[m_etaM[layer]->size()-1]+0.5, 1, -0.5, +0.5);
+
+    string Nentries_2D_name = "Slice_Nentries_map_"+layer; 
+    TH2D *Nentries_2D = new TH2D(Nentries_2D_name.c_str(),Nentries_2D_name.c_str(), static_cast<int>(m_etaM[layer]->size()), (*m_etaM[layer])[0]-0.5, (*m_etaM[layer])[m_etaM[layer]->size()-1]+0.5, 1, -0.5, +0.5); 
+    
+    
     // Creating Directory to store the fit results
     fitDir_slice->cd();
     TDirectory *layerDir;
@@ -320,6 +421,9 @@ int main() {
     
     // Loop over the plots
     for (const int& etaM : *m_etaM[layer]){
+
+      // Declaring phiM variable = 0 even if we do not have phiM variable in the EtaSlice
+      int phiM = 0; 
 
       key = (TKey*)next();	
       
@@ -355,8 +459,57 @@ int main() {
 	} else {
 	  cout << "File " << h_dEdx->GetName() << " saved to " << fileName << endl; 
 	  h_dEdx->Write();
+
+	  // Filling 2D maps with mpv, chi2R and entries
+	  int binX = mpv_2D->GetXaxis()->FindBin(etaM);
+	  int binY = mpv_2D->GetYaxis()->FindBin(phiM);
+	  int bin_n = mpv_2D->GetBin(binX, binY,0);
+	  mpv_2D->SetBinContent(bin_n, mpv);
+	  chi2R_2D->SetBinContent(bin_n, chi2R);
+	  Nentries_2D->SetBinContent(bin_n, dEdx_N_entries); 
+	  
 	}
       }
+    }
+
+    // Saving 2D maps of mpv, chi2R, entries in the root file
+    // Going back to the top Dir
+    topDir->cd();
+    mapSliceDir->cd();
+    
+    // Setting proper axis label
+    mpv_2D->GetXaxis()->SetTitle("#eta Module");
+    mpv_2D->SetMinimum(0); 
+    mpv_2D->GetYaxis()->SetTitle("#phi Module");
+
+    chi2R_2D->GetXaxis()->SetTitle("#eta Module");
+    chi2R_2D->SetMinimum(0); 
+    chi2R_2D->GetYaxis()->SetTitle("#phi Module");
+
+    Nentries_2D->GetXaxis()->SetTitle("#eta Module");
+    Nentries_2D->GetYaxis()->SetTitle("#phi Module");
+    
+    // Saving maps 2D
+    // mpv
+    if(mapDir->Get(mpv_2D->GetName())){
+      cout << "File " << mpv_2D->GetName() << " already exist, not saving it" << endl; 
+    } else {
+      cout << "File " << mpv_2D->GetName() << " saved to " << fileName << endl;
+      mpv_2D->Write();
+    }
+    // chi2R
+    if(mapDir->Get(chi2R_2D->GetName())){
+      cout << "File " << chi2R_2D->GetName() << " already exist, not saving it" << endl; 
+    } else {
+      cout << "File " << chi2R_2D->GetName() << " saved to " << fileName << endl;
+      chi2R_2D->Write();
+    }
+    // N_entries
+    if(mapDir->Get(Nentries_2D->GetName())){
+      cout << "File " << Nentries_2D->GetName() << " already exist, not saving it" << endl; 
+    } else {
+      cout << "File " << Nentries_2D->GetName() << " saved to " << fileName << endl;
+      Nentries_2D->Write();
     }
   }
 

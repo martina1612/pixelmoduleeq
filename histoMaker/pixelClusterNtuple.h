@@ -148,6 +148,7 @@ pixelClusterNtuple::pixelClusterNtuple(TTree *tree) : fChain(0)
       // of trees.
       TChain * chain = new TChain("ClusterPixelTree","");
       chain->Add("user.dario.41601489._000001.pixelClusterNtuple.root/ClusterPixelTree");
+      //chain->Add("pippo.root/ClusterPixelTree");
       tree = chain;
 #endif // SINGLE_TREE
 

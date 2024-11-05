@@ -14,9 +14,11 @@
 #include <TKey.h>
 #include <TObject.h>
 #include "TROOT.h"
+#include <TH2.h>
 
 // Fit library
 #include "fitClass.h"
+#include "Atlas_style.h"
 
 using namespace std;
 
@@ -65,6 +67,8 @@ namespace detGeo{
 }
 
 int main() {
+
+  AtlasStyle(); 
 
   // Run number
   int run_num = 452241;
@@ -152,7 +156,7 @@ int main() {
   vector<string> v_layer = {"IBL", "B_Layer", "Layer_1", "Layer_2", "EndCapC_D1", "EndCapC_D2", "EndCapC_D3", "EndCapA_D1", "EndCapA_D2", "EndCapA_D3"};
 
   // Start Root GUI 
-  //TApplication app(0,NULL,NULL);
+  TApplication app(0,NULL,NULL);
 
   // File name
   string fileName = "HistoFile_Run_" + to_string(run_num) + ".root";
@@ -173,11 +177,35 @@ int main() {
   } else {
     fitDir = topDir->mkdir("Fit_Eta_Phi_Modules");
   }
-    
+
+  // Directory to store the maps 2D of mpv, chi2R and Nentries
+  // Name of the directory of the 2D maps
+  string map2D_dirName = "Maps_2D_plot";
+  
+  TDirectory *mapDir = nullptr;
+  
+  if (topDir->GetDirectory(map2D_dirName.c_str())){
+    mapDir = topDir->GetDirectory(map2D_dirName.c_str());
+  } else {
+    mapDir = topDir->mkdir(map2D_dirName.c_str());
+  } 
   
   // Reading the histograms in the file per each layer and eta/phi module
   // Loop over detector's layer
   for (const string& layer : v_layer) {
+
+    // Moving to the top directory
+    topDir->cd(); 
+    
+    // Declare TH2 for mpv, chi2, nentries maps
+    string mpv_2D_name = "mpv_map_"+layer; 
+    TH2D *mpv_2D = new TH2D(mpv_2D_name.c_str(),mpv_2D_name.c_str(), static_cast<int>(m_etaM[layer]->size()), (*m_etaM[layer])[0]-0.5, (*m_etaM[layer])[m_etaM[layer]->size()-1]+0.5, static_cast<int>(m_phiM[layer]->size()), (*m_phiM[layer])[0]-0.5, (*m_phiM[layer])[m_phiM[layer]->size()-1]+0.5);
+
+    string chi2R_2D_name = "chi2R_map_"+layer; 
+    TH2D *chi2R_2D = new TH2D(chi2R_2D_name.c_str(),chi2R_2D_name.c_str(), static_cast<int>(m_etaM[layer]->size()), (*m_etaM[layer])[0]-0.5, (*m_etaM[layer])[m_etaM[layer]->size()-1]+0.5, static_cast<int>(m_phiM[layer]->size()), (*m_phiM[layer])[0]-0.5, (*m_phiM[layer])[m_phiM[layer]->size()-1]+0.5);
+
+    string Nentries_2D_name = "Nentries_map_"+layer; 
+    TH2D *Nentries_2D = new TH2D(Nentries_2D_name.c_str(),Nentries_2D_name.c_str(), static_cast<int>(m_etaM[layer]->size()), (*m_etaM[layer])[0]-0.5, (*m_etaM[layer])[m_etaM[layer]->size()-1]+0.5, static_cast<int>(m_phiM[layer]->size()), (*m_phiM[layer])[0]-0.5, (*m_phiM[layer])[m_phiM[layer]->size()-1]+0.5);
 
     // Creating Directory to store the fit results
     fitDir->cd();
@@ -187,7 +215,7 @@ int main() {
     } else {
        layerDir = fitDir->mkdir(layer.c_str());
     }
-    
+  
     // Loop over eta modules
     for (const int& etaM : *m_etaM[layer]){
       // Creating Dir to store the fit results
@@ -222,6 +250,8 @@ int main() {
       TIter next(dir->GetListOfKeys());
       TKey *key;
 
+      etaMDir->cd();
+	  
       // Loop over phi modules
       for (const int& phiM : *m_phiM[layer]){
 	// Histo name
@@ -232,36 +262,89 @@ int main() {
 	// Get the class name of the object
 	TClass *cl = gROOT->GetClass(key->GetClassName());
 
+	
 	// Check if the object is a histogram (TH1 derived class)
 	if (cl->InheritsFrom("TH1")) {
 	  // Cast the object to TH1F or TH1, etc.
 	  TH1F *h_dEdx = (TH1F*)key->ReadObj();
-
+	
 	  //Define the fit function name
 	  string fitFunName = "fun_"+layer+"_dEdx_etaM_"+to_string(etaM)+"_phiM_"+to_string(phiM);
 	  // Fitting the histogram
 	  double mpv;
 	  double chi2R;
-	  int dEdx_N_entries = h_dEdx->GetEntries(); 
-	  histoFit(h_dEdx, fitFunName, fitPar:: fitFunType, fitPar::fitLeftMargin, fitPar::fitRightMargin, mpv, fitPar::minN_entries, chi2R);
+	  int dEdx_N_entries = h_dEdx->GetEntries();
 
+	  // Fitting function
+	  TF1 *fitFun = new TF1(fitFunName.c_str(),fitPar::fitFunType.c_str());
+	  
+	  histoFit(h_dEdx, fitFun, fitPar::fitLeftMargin, fitPar::fitRightMargin, mpv, fitPar::minN_entries, chi2R);
+	
 	  // Saving mpv in the output file
 	  mpv_file_etaPhi_modules << m_bec[layer] << " " << m_layerID[layer] << " "
 				  << etaM << " " << phiM << " " << dEdx_N_entries << " "
-				  << chi2R << " " << mpv << endl; 
-
-	  // print an error if ndf = 0
-	  if(to_string(chi2R)=="inf") cout << "Error fit ndf=0 " << layer << " etaM " << etaM << " phiM " << phiM << endl;  
+				  << chi2R << " " << mpv << endl; 	
 	  
-	  etaMDir->cd();
+	  // print an error if ndf = 0
+	  if(to_string(chi2R)=="inf") cout << "Error fit ndf=0 " << layer << " etaM " << etaM << " phiM " << phiM << endl;
+	  
 	  if(etaMDir->Get(h_dEdx->GetName())){
 	    cout << "File " << h_dEdx->GetName() << " already exist, not saving it" << endl; 
 	  } else {
-	    cout << "File " << h_dEdx->GetName() << " saved to " << fileName << endl; 
+	    cout << "File " << h_dEdx->GetName() << " saved to " << fileName << endl;
 	    h_dEdx->Write();
 	  }
+
+	  // Filling 2D maps with mpv, chi2R and entries
+	  int binX = mpv_2D->GetXaxis()->FindBin(etaM);
+	  int binY = mpv_2D->GetYaxis()->FindBin(phiM);
+	  int bin_n = mpv_2D->GetBin(binX, binY,0);
+	  mpv_2D->SetBinContent(bin_n, mpv);
+	  chi2R_2D->SetBinContent(bin_n, chi2R);
+	  Nentries_2D->SetBinContent(bin_n, dEdx_N_entries); 
+	  
 	}
       }
+    }
+
+    // Saving 2D maps of mpv, chi2R, entries in the root file
+    // Going back to the top Dir
+    topDir->cd();
+    mapDir->cd();
+    
+    // Setting proper axis label
+    mpv_2D->GetXaxis()->SetTitle("#eta Module");
+    mpv_2D->SetMinimum(0); 
+    mpv_2D->GetYaxis()->SetTitle("#phi Module");
+
+    chi2R_2D->GetXaxis()->SetTitle("#eta Module");
+    chi2R_2D->SetMinimum(0); 
+    chi2R_2D->GetYaxis()->SetTitle("#phi Module");
+
+    Nentries_2D->GetXaxis()->SetTitle("#eta Module");
+    Nentries_2D->GetYaxis()->SetTitle("#phi Module");
+    
+    // Saving maps 2D
+    // mpv
+    if(mapDir->Get(mpv_2D->GetName())){
+      cout << "File " << mpv_2D->GetName() << " already exist, not saving it" << endl; 
+    } else {
+      cout << "File " << mpv_2D->GetName() << " saved to " << fileName << endl;
+      mpv_2D->Write();
+    }
+    // chi2R
+    if(mapDir->Get(chi2R_2D->GetName())){
+      cout << "File " << chi2R_2D->GetName() << " already exist, not saving it" << endl; 
+    } else {
+      cout << "File " << chi2R_2D->GetName() << " saved to " << fileName << endl;
+      chi2R_2D->Write();
+    }
+    // N_entries
+    if(mapDir->Get(Nentries_2D->GetName())){
+      cout << "File " << Nentries_2D->GetName() << " already exist, not saving it" << endl; 
+    } else {
+      cout << "File " << Nentries_2D->GetName() << " saved to " << fileName << endl;
+      Nentries_2D->Write();
     }
   }
 
@@ -270,7 +353,7 @@ int main() {
   
   /**********************************************************************/
   // Reading the histograms in the file per each layer and eta module slices
-  /*
+  
   //Directory iniziale
   
   topDir->cd();
@@ -285,6 +368,18 @@ int main() {
   // Loop over detector's layer
   for (const string& layer : v_layer) {
 
+    /*
+    // Declare TH2 for mpv, chi2, nentries maps
+    string mpv_2D_name = "mpv_map_"+layer; 
+    TH2D *mpv_2D = new TH2D(mpv_2D_name.c_str(),mpv_2D_name.c_str(), static_cast<int>(m_etaM[layer]->size()), (*m_etaM[layer])[0]-0.5, (*m_etaM[layer])[m_etaM[layer]->size()-1]+0.5, static_cast<int>(m_phiM[layer]->size()), (*m_phiM[layer])[0]-0.5, (*m_phiM[layer])[m_phiM[layer]->size()-1]+0.5);
+
+    string chi2R_2D_name = "chi2R_map_"+layer; 
+    TH2D *chi2R_2D = new TH2D(chi2R_2D_name.c_str(),chi2R_2D_name.c_str(), static_cast<int>(m_etaM[layer]->size()), (*m_etaM[layer])[0]-0.5, (*m_etaM[layer])[m_etaM[layer]->size()-1]+0.5, static_cast<int>(m_phiM[layer]->size()), (*m_phiM[layer])[0]-0.5, (*m_phiM[layer])[m_phiM[layer]->size()-1]+0.5);
+
+    string Nentries_2D_name = "Nentries_map_"+layer; 
+    TH2D *Nentries_2D = new TH2D(Nentries_2D_name.c_str(),Nentries_2D_name.c_str(), static_cast<int>(m_etaM[layer]->size()), (*m_etaM[layer])[0]-0.5, (*m_etaM[layer])[m_etaM[layer]->size()-1]+0.5, static_cast<int>(m_phiM[layer]->size()), (*m_phiM[layer])[0]-0.5, (*m_phiM[layer])[m_phiM[layer]->size()-1]+0.5);
+    */
+    
     // Creating Directory to store the fit results
     fitDir_slice->cd();
     TDirectory *layerDir;
@@ -331,8 +426,10 @@ int main() {
 	double mpv;
 	double chi2R;
 	int dEdx_N_entries = h_dEdx->GetEntries();
-	
-	histoFit(h_dEdx, fitFunName, fitPar:: fitFunType, fitPar::fitLeftMargin, fitPar::fitRightMargin, mpv, fitPar::minN_entries, chi2R);
+
+	TF1 *fitFun = new TF1(fitFunName.c_str(),fitPar::fitFunType.c_str());
+
+	histoFit(h_dEdx, fitFun, fitPar::fitLeftMargin, fitPar::fitRightMargin, mpv, fitPar::minN_entries, chi2R);
 
 	// Saving mpv in the output file
 	mpv_file_eta_slices << m_bec[layer] << " " << m_layerID[layer] << " "
@@ -354,6 +451,5 @@ int main() {
 
   mpv_file_eta_slices.close();
   
-  */
   return 0; 
 }
