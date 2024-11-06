@@ -15,6 +15,8 @@
 #include <TObject.h>
 #include "TROOT.h"
 #include <TH2.h>
+#include <TPad.h>
+#include <TStyle.h>
 
 // Fit library
 #include "fitClass.h"
@@ -374,12 +376,14 @@ int main() {
   } else {
     mapSliceDir = topDir->mkdir(mapSlice2D_dirName.c_str());
   } 
-    
+
+  // Declare TH2 for mpv, chi2, nentries maps for the pixel barrel
+  string mpv_2D_barrel_name = "Slice_mpv_map_Barrel"; 
+  TH2D *mpv_2D_barrel = new TH2D(mpv_2D_barrel_name.c_str(),mpv_2D_barrel_name.c_str(), static_cast<int>(m_etaM["IBL"]->size()), (*m_etaM["IBL"])[0]-0.5, (*m_etaM["IBL"])[m_etaM["IBL"]->size()-1]+0.5, 4, -0.5, +3.5);
   
   // Reading the histograms in the file per each layer and eta/phi module
   // Loop over detector's layer
   for (const string& layer : v_layer) {
-
     
     // Declare TH2 for mpv, chi2, nentries maps
     string mpv_2D_name = "Slice_mpv_map_"+layer; 
@@ -466,7 +470,15 @@ int main() {
 	  int bin_n = mpv_2D->GetBin(binX, binY,0);
 	  mpv_2D->SetBinContent(bin_n, mpv);
 	  chi2R_2D->SetBinContent(bin_n, chi2R);
-	  Nentries_2D->SetBinContent(bin_n, dEdx_N_entries); 
+	  Nentries_2D->SetBinContent(bin_n, dEdx_N_entries);
+
+	  if(m_bec[layer] == detGeo::isBarrel){
+	    // Setting up summary map of mpv per pixel barrel layers
+	    binX = mpv_2D_barrel->GetXaxis()->FindBin(etaM);
+	    binY = mpv_2D_barrel->GetYaxis()->FindBin(m_layerID[layer]);
+	    bin_n = mpv_2D_barrel->GetBin(binX, binY,0);
+	    mpv_2D_barrel->SetBinContent(bin_n, mpv);
+	  }
 	  
 	}
       }
@@ -480,14 +492,15 @@ int main() {
     // Setting proper axis label
     mpv_2D->GetXaxis()->SetTitle("#eta Module");
     mpv_2D->SetMinimum(0); 
-    mpv_2D->GetYaxis()->SetTitle("#phi Module");
+
+    mpv_2D_barrel->GetXaxis()->SetTitle("#eta Module");
+    mpv_2D_barrel->SetMinimum(0); 
+    mpv_2D_barrel->GetYaxis()->SetTitle("#Layer ID");
 
     chi2R_2D->GetXaxis()->SetTitle("#eta Module");
     chi2R_2D->SetMinimum(0); 
-    chi2R_2D->GetYaxis()->SetTitle("#phi Module");
 
     Nentries_2D->GetXaxis()->SetTitle("#eta Module");
-    Nentries_2D->GetYaxis()->SetTitle("#phi Module");
     
     // Saving maps 2D
     // mpv
@@ -513,6 +526,24 @@ int main() {
     }
   }
 
+  
+  //Saving File & Changing labels
+
+  char const *range[4] = {"IBL", "BL", "L1", "L2"};
+  for (int i=1;i<=4;i++) mpv_2D_barrel->GetYaxis()->SetBinLabel(i,range[i-1]);
+  gStyle->SetPaintTextFormat("4.2f");
+
+  mpv_2D_barrel->Draw("colz" "text");
+
+  app.Run(true); 
+  
+  if(mapDir->Get(mpv_2D_barrel->GetName())){
+    cout << "File " << mpv_2D_barrel->GetName() << " already exist, not saving it" << endl; 
+  } else {
+    cout << "File " << mpv_2D_barrel->GetName() << " saved to " << fileName << endl;
+    mpv_2D_barrel->Write();
+  }
+  
   mpv_file_eta_slices.close();
   
   return 0; 
