@@ -73,7 +73,7 @@ int main() {
   //AtlasStyle(); 
 
   // Run number
-  int run_num = 452241;
+  int run_num = 276262;
 
   // Output file
   ofstream mpv_file_etaPhi_modules;
@@ -533,10 +533,6 @@ int main() {
   for (int i=1;i<=4;i++) mpv_2D_barrel->GetYaxis()->SetBinLabel(i,range[i-1]);
   gStyle->SetPaintTextFormat("4.2f");
 
-  mpv_2D_barrel->Draw("colz" "text");
-
-  app.Run(true); 
-  
   if(mapDir->Get(mpv_2D_barrel->GetName())){
     cout << "File " << mpv_2D_barrel->GetName() << " already exist, not saving it" << endl; 
   } else {

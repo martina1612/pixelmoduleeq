@@ -147,7 +147,7 @@ pixelClusterNtuple::pixelClusterNtuple(TTree *tree) : fChain(0)
       // The following code should be used if you want this class to access a chain
       // of trees.
       TChain * chain = new TChain("ClusterPixelTree","");
-      chain->Add("user.dario.41601489._000001.pixelClusterNtuple.root/ClusterPixelTree");
+      chain->Add("/eos/user/s/sravera/2024/dEdx/datasets/user.dario.data15_13TeV.00276262.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta87.v00_pixelClusterNtuple.root/user.dario.41520702._000001.pixelClusterNtuple.root/ClusterPixelTree");
       //chain->Add("pippo.root/ClusterPixelTree");
       tree = chain;
 #endif // SINGLE_TREE

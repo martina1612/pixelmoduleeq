@@ -24,7 +24,7 @@ void histoFit(TH1F* H_dEdx, TF1* fitFun, float fitLeftMargin,  float fitRightMar
       
       if(bin_after_val >= bin_val){
 	H_dEdx->Rebin(2);
-	b = 0;
+	//b = 0;
 	n_bin_before = n_bin_before/2; 
       }
     }
@@ -38,7 +38,7 @@ void histoFit(TH1F* H_dEdx, TF1* fitFun, float fitLeftMargin,  float fitRightMar
       
       if(bin_before_val >= bin_val){
 	H_dEdx->Rebin(2);
-	b = 0; 
+	//b = 0; 
       }
     }
 
