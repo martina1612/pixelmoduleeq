@@ -44,6 +44,7 @@ make
 # Access to Dario's datasets
 
 ## Form lxplus 
+```
 setupATLAS
 $ Setup the GRID credentials
 voms-proxy-init -voms atlas
@@ -53,6 +54,7 @@ $ Download the desired datasets with rucio get
 rucio get <user>::<scope>_dataSet_name
 $ Example of download
 rucio get user.dario:user.dario.data15_13TeV.00276262.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta87.v00_pixelClusterNtuple.root
+```
 
 ## From a machine of the Genova cluster
 
