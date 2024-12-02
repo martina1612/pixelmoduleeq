@@ -113,7 +113,7 @@ public :
    TBranch        *b_clus_on_trk_size;   //!
    TBranch        *b_clus_on_trk_dEdx;   //!
 
-   pixelClusterNtuple(TTree *tree=0);
+  pixelClusterNtuple(TTree *tree=0, std::vector<std::string> = {});
    virtual ~pixelClusterNtuple();
    virtual Int_t    Cut(Long64_t entry);
    virtual Int_t    GetEntry(Long64_t entry);
@@ -127,7 +127,7 @@ public :
 #endif
 
 #ifdef pixelClusterNtuple_cxx
-pixelClusterNtuple::pixelClusterNtuple(TTree *tree) : fChain(0) 
+pixelClusterNtuple::pixelClusterNtuple(TTree *tree, std::vector<std::string> file_name) : fChain(0) 
 {
 // if parameter tree is not specified (or zero), connect the file
 // used to generate this class and read the Tree.
@@ -147,8 +147,11 @@ pixelClusterNtuple::pixelClusterNtuple(TTree *tree) : fChain(0)
       // The following code should be used if you want this class to access a chain
       // of trees.
       TChain * chain = new TChain("ClusterPixelTree","");
-      chain->Add("/eos/user/s/sravera/2024/dEdx/datasets/user.dario.data15_13TeV.00276262.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta87.v00_pixelClusterNtuple.root/user.dario.41520702._000001.pixelClusterNtuple.root/ClusterPixelTree");
-      //chain->Add("pippo.root/ClusterPixelTree");
+      for(int j=0; j< static_cast<int>(file_name.size()); j++){
+	std::string file_name_dir = file_name[j]+"/ClusterPixelTree";
+	chain->Add(file_name_dir.c_str());
+      }
+      
       tree = chain;
 #endif // SINGLE_TREE
 

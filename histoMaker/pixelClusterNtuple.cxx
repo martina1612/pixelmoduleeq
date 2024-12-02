@@ -92,7 +92,9 @@ int main(){
   float XmaxdEdx = 9; 
    
   // Decleare the object of the pixelClusterNtuple class
-  pixelClusterNtuple t;
+  vector<string> fileName = {"user.dario.41520702._000001.pixelClusterNtuple.root"};
+  TTree *PixelTree = nullptr;  
+  pixelClusterNtuple t(PixelTree,fileName);
   
   //Getting the number of entries in the Tree
   Long64_t n_entries = t.fChain->GetEntriesFast();
@@ -106,6 +108,10 @@ int main(){
   vector<vector<int>>   *v_clu_on_trk_etaM;
   vector<vector<int>>   *v_clu_on_trk_phiM;
   vector<vector<float>> *v_clu_on_trk_dEdx;
+  vector<vector<float>> *v_clu_on_trk_localPhi;
+  vector<vector<float>> *v_clu_on_trk_localTheta;
+  vector<vector<int>>   *v_clu_on_trk_cSize;
+
   
   for (Long64_t jentry=0; jentry<n_entries;jentry++) {
     t.fChain->GetEntry(jentry);
@@ -343,13 +349,16 @@ int main(){
     if (ientry < 0) break;
     
     // Reading variables
-    v_track_d0         = t.track_d0;
-    v_track_pt         = t.track_pt;
-    v_clu_on_trk_layer = t.clus_on_trk_layer;
-    v_clu_on_trk_dEdx  = t.clus_on_trk_dEdx;
-    v_clu_on_trk_bec   = t.clus_on_trk_bec; 
-    v_clu_on_trk_etaM  = t.clus_on_trk_eta_module;
-    v_clu_on_trk_phiM  = t.clus_on_trk_phi_module;
+    v_track_d0              = t.track_d0;
+    v_track_pt              = t.track_pt;
+    v_clu_on_trk_layer      = t.clus_on_trk_layer;
+    v_clu_on_trk_dEdx       = t.clus_on_trk_dEdx;
+    v_clu_on_trk_bec        = t.clus_on_trk_bec; 
+    v_clu_on_trk_etaM       = t.clus_on_trk_eta_module;
+    v_clu_on_trk_phiM       = t.clus_on_trk_phi_module;
+    v_clu_on_trk_localPhi   = t.clus_on_trk_localPhi;
+    v_clu_on_trk_localTheta = t.clus_on_trk_localTheta;
+    v_clu_on_trk_cSize      = t.clus_on_trk_size;
 
     // Loop over the tracks 
     for(int t=0; t< static_cast<int>((*v_clu_on_trk_dEdx).size());t++){
