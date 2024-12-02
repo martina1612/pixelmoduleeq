@@ -18,7 +18,7 @@ Starting from the `pixelmoduleEq/` directory:
 ```
 cd histoMaker/
 ```
-You will need to chage the name of the .root file that you want to read in `line 95` of the file pixelClusterNtuple.cxx
+You will need to chage the name of the .root file that you want to read in `line 95` of the file `pixelClusterNtuple`.cxx
 ``` 
   vector<string> fileName = {"user.dario.41520702._000001.pixelClusterNtuple.root"};
 ```
@@ -31,6 +31,13 @@ make
 ```
 cd histoFitter/
 ```
-
-
+You will need to change the input file name at line 164 of the file `histoFitter.cxx`
+```  
+string fileName = "HistoFile_Run_" + to_string(run_num) + ".root";
+```
+Then compile the program and run it
+```
+make
+./histoFitter
+```
 
