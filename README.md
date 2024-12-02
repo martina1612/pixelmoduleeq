@@ -12,11 +12,20 @@ git checkout devel
 - **histoFitter**: a module devoted to fit dEdx histograms produced by **histoMaker**. The input file is "HistoFile_Run_" + $RunNumber that have to be copied in this working directory. The fitted histograms are stored in the same input file. MPV, nEntris and chi2(reduced) maps are produced as well per layer-etaModule and saved in the same input file.  
 
 ## Usage
-Starting from the pixelmoduleEq/ directory:
+Starting from the `pixelmoduleEq/` directory:
 
 ### histoMaker
 ```
 cd histoMaker/
+```
+You will need to chage the name of the .root file that you want to read in `line 95` of the file pixelClusterNtuple.cxx
+``` 
+  vector<string> fileName = {"user.dario.41520702._000001.pixelClusterNtuple.root"};
+```
+Then compile the program and run it
+```
+make
+./pixelClusterNtuple
 ```
 ### histoFitter
 ```
