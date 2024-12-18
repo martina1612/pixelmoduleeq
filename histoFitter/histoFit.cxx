@@ -29,7 +29,7 @@ namespace fitPar{
   float fitRightMargin = 1.5;
   string fitFunType = "gaus";
   // Minimum number of entries in the dEdx TH1 to perform the fit 
-  int minN_entries = 200; 
+  int minN_entries = 100; 
 }
 
 namespace detGeo{
@@ -73,16 +73,16 @@ int main() {
   //AtlasStyle(); 
 
   // Run number
-  int run_num = 276262;
+  int run_num = 279279;
 
   // Output file
   ofstream mpv_file_etaPhi_modules;
-  string ofile_name = "mpv_file_etaPhi_modules_run_" + to_string(run_num) ; 
+  string ofile_name = "mpv_file_etaPhi_modules_run_" + to_string(run_num) + ".dat" ; 
   mpv_file_etaPhi_modules.open(ofile_name.c_str());
 
   // Output file
   ofstream mpv_file_eta_slices;
-  string ofile_name_slice = "mpv_file_eta_slices_run_" + to_string(run_num) ; 
+  string ofile_name_slice = "mpv_file_eta_slices_run_" + to_string(run_num) + ".dat"; 
   mpv_file_eta_slices.open(ofile_name_slice.c_str()); 
   
 

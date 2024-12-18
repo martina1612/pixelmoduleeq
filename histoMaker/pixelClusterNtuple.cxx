@@ -24,6 +24,12 @@
 
 using namespace std;
 
+namespace factors{
+  float cf_ibl_t0 = 1.12437;
+  float cf_bl_t0  = 1.04107;
+  float cf_l1_t0  = 1.02304; 
+}
+
 namespace cuts{
   float pt_cut = 1000; // Select only tracks with pt higher that pt_cut (Expressed in MeV)
   float d0_cut = 1.5;  // Select only tracks with |d0| < 1.5 mm  
@@ -92,7 +98,8 @@ int main(){
   float XmaxdEdx = 9; 
    
   // Decleare the object of the pixelClusterNtuple class
-  vector<string> fileName = {"user.dario.41520702._000001.pixelClusterNtuple.root"};
+  vector<string> fileName = {"/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data16/user.dario.data16_13TeV.00296939.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41620684._000001.pixelClusterNtuple.root"};
+  //vector<string> fileName = {"/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data15/user.dario.data15_13TeV.00276336.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41611513._000001.pixelClusterNtuple.root", "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data15/user.dario.data15_13TeV.00276511.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41611515._000001.pixelClusterNtuple.root", "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data15/user.dario.data15_13TeV.00276954.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41611520._000001.pixelClusterNtuple.root", "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data15/user.dario.data15_13TeV.00278912.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41611524._000001.pixelClusterNtuple.root", "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data15/user.dario.data15_13TeV.00279259.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41611528._000001.pixelClusterNtuple.root", "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data15/user.dario.data15_13TeV.00279279.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41611529._000001.pixelClusterNtuple.root"}; 
   TTree *PixelTree = nullptr;  
   pixelClusterNtuple t(PixelTree,fileName);
   
@@ -117,8 +124,8 @@ int main(){
     t.fChain->GetEntry(jentry);
     Long64_t ientry = t.LoadTree(jentry);
     if (ientry < 0) break; 
-    // Reading variables
-    run_number         =  t.runNumber; 
+  	  // Reading variables
+  	  run_number         =  t.runNumber;
   }
 
   //Create output file .root
@@ -382,25 +389,25 @@ int main(){
 	    //Selecting IBL clusters
 	    if( (*v_clu_on_trk_bec)[t][c]==detGeo::isBarrel && (*v_clu_on_trk_layer)[t][c]==detGeo::isIBL){
 	      // Filling histograms for the etaM slices
-	      h_dEdx_IBL_etaM[etaM_index_IBL]->Fill((*v_clu_on_trk_dEdx)[t][c]);
-	      h_dEdx_IBL_module[etaM_index_IBL][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
+	      h_dEdx_IBL_etaM[etaM_index_IBL]->Fill((*v_clu_on_trk_dEdx)[t][c]*factors::cf_ibl_t0);
+	      h_dEdx_IBL_module[etaM_index_IBL][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]*factors::cf_ibl_t0); 
 	    }
 	
 	    //Selecting B-layer clusters
 	    else if( (*v_clu_on_trk_bec)[t][c]==detGeo::isBarrel && (*v_clu_on_trk_layer)[t][c]==detGeo::isBlayer){
 	      // Filling histograms for the etaM slices
-	      h_dEdx_Blayer_etaM[etaM_index_pix]->Fill((*v_clu_on_trk_dEdx)[t][c]);
-	      h_dEdx_Blayer_module[etaM_index_pix][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
+	      h_dEdx_Blayer_etaM[etaM_index_pix]->Fill((*v_clu_on_trk_dEdx)[t][c]*factors::cf_bl_t0);
+	      h_dEdx_Blayer_module[etaM_index_pix][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]*factors::cf_bl_t0); 
 	    }
 
 	    //Selecting Layer1 clusters
 	    else if( (*v_clu_on_trk_bec)[t][c]==detGeo::isBarrel && (*v_clu_on_trk_layer)[t][c]==detGeo::isLayer1){
 	      // Filling histograms for the etaM slices
-	      h_dEdx_Layer1_etaM[etaM_index_pix]->Fill((*v_clu_on_trk_dEdx)[t][c]);
-	      h_dEdx_Layer1_module[etaM_index_pix][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
+	      h_dEdx_Layer1_etaM[etaM_index_pix]->Fill((*v_clu_on_trk_dEdx)[t][c]*factors::cf_l1_t0);
+	      h_dEdx_Layer1_module[etaM_index_pix][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]*factors::cf_l1_t0); 
 	    }
 
-	    //Selecting Layer1 clusters
+	    //Selecting Layer2 clusters
 	    else if( (*v_clu_on_trk_bec)[t][c]==detGeo::isBarrel && (*v_clu_on_trk_layer)[t][c]==detGeo::isLayer2){
 	      // Filling histograms for the etaM slices
 	      h_dEdx_Layer2_etaM[etaM_index_pix]->Fill((*v_clu_on_trk_dEdx)[t][c]);
