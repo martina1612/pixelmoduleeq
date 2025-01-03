@@ -64,7 +64,7 @@ int main() {
 
   AtlasStyle(); 
   // Run number
-  int run_num = 279279;
+  int run_num = 298687;
 
   // Filling etaM & phiM vectors with the detector values
   // Eta modules
@@ -141,7 +141,7 @@ int main() {
   TApplication app(0,NULL,NULL);
  
   ifstream mpv_file;
-  string mpv_file_name = "mpv_file_eta_slices_run_"+to_string(run_num)+".dat";
+  string mpv_file_name = "mpv_file_eta_slice_run_"+to_string(run_num)+".dat";
   mpv_file.open(mpv_file_name);
 
   

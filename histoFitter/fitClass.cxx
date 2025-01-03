@@ -3,7 +3,7 @@
 #include "fitClass.h"
 #include <string>
 
-void histoFit(TH1F* H_dEdx, TF1* fitFun, float fitLeftMargin,  float fitRightMargin, double& mpv, int minEntries, double& chi2R){
+void histoFit(TH1F* H_dEdx, TF1* fitFun, float fitLeftMargin,  float fitRightMargin, double& mpv, double& rms, int minEntries, double& chi2R){
 
   
   if(H_dEdx->GetEntries()>minEntries){
@@ -77,6 +77,7 @@ void histoFit(TH1F* H_dEdx, TF1* fitFun, float fitLeftMargin,  float fitRightMar
       mpv = fitFun->GetMaximumX();
       double chi2 = fitFun->GetChisquare();
       chi2R = chi2/ndf;
+      rms = fiFun->GetParameter(2); // Getting function rms (Parameter [2] is rms for both landau and gaus functions 
     }
 
     
@@ -104,7 +105,8 @@ void histoFit(TH1F* H_dEdx, TF1* fitFun, float fitLeftMargin,  float fitRightMar
 	double chi2 = fitFun->GetChisquare();
 	ndf = fitFun->GetNDF();
 	chi2R = chi2/ndf;
-
+	rms = fiFun->GetParameter(2); // Getting function rms (Parameter [2] is rms for both landau and gaus functions 
+	
 	bin = bin + 1; // Increase again the bin range if ndf still = 0 
       }
     }

@@ -25,9 +25,9 @@
 using namespace std;
 
 namespace factors{
-  float cf_ibl_t0 = 1.12437;
-  float cf_bl_t0  = 1.04107;
-  float cf_l1_t0  = 1.02304; 
+  float cf_ibl_t0 = 1.13695;
+  float cf_bl_t0  = 1.02742;
+  float cf_l1_t0  = 1.01240; 
 }
 
 namespace cuts{
@@ -98,8 +98,8 @@ int main(){
   float XmaxdEdx = 9; 
    
   // Decleare the object of the pixelClusterNtuple class
-  vector<string> fileName = {"/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data16/user.dario.data16_13TeV.00296939.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41620684._000001.pixelClusterNtuple.root"};
-  //vector<string> fileName = {"/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data15/user.dario.data15_13TeV.00276336.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41611513._000001.pixelClusterNtuple.root", "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data15/user.dario.data15_13TeV.00276511.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41611515._000001.pixelClusterNtuple.root", "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data15/user.dario.data15_13TeV.00276954.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41611520._000001.pixelClusterNtuple.root", "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data15/user.dario.data15_13TeV.00278912.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41611524._000001.pixelClusterNtuple.root", "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data15/user.dario.data15_13TeV.00279259.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41611528._000001.pixelClusterNtuple.root", "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data15/user.dario.data15_13TeV.00279279.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41611529._000001.pixelClusterNtuple.root"}; 
+    vector<string> fileName = {"/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data16/user.dario.data16_13TeV.00298609.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41620692._000001.pixelClusterNtuple.root","/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data16/user.dario.data16_13TeV.00298633.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41620693._000001.pixelClusterNtuple.root","/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data16/user.dario.data16_13TeV.00298687.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41620694._000001.pixelClusterNtuple.root"};
+  
   TTree *PixelTree = nullptr;  
   pixelClusterNtuple t(PixelTree,fileName);
   
@@ -115,10 +115,6 @@ int main(){
   vector<vector<int>>   *v_clu_on_trk_etaM;
   vector<vector<int>>   *v_clu_on_trk_phiM;
   vector<vector<float>> *v_clu_on_trk_dEdx;
-  vector<vector<float>> *v_clu_on_trk_localPhi;
-  vector<vector<float>> *v_clu_on_trk_localTheta;
-  vector<vector<int>>   *v_clu_on_trk_cSize;
-
   
   for (Long64_t jentry=0; jentry<n_entries;jentry++) {
     t.fChain->GetEntry(jentry);
@@ -363,9 +359,6 @@ int main(){
     v_clu_on_trk_bec        = t.clus_on_trk_bec; 
     v_clu_on_trk_etaM       = t.clus_on_trk_eta_module;
     v_clu_on_trk_phiM       = t.clus_on_trk_phi_module;
-    v_clu_on_trk_localPhi   = t.clus_on_trk_localPhi;
-    v_clu_on_trk_localTheta = t.clus_on_trk_localTheta;
-    v_clu_on_trk_cSize      = t.clus_on_trk_size;
 
     // Loop over the tracks 
     for(int t=0; t< static_cast<int>((*v_clu_on_trk_dEdx).size());t++){
