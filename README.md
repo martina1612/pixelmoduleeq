@@ -89,6 +89,13 @@ lsetup rucio
 
 $ Create soft links, using rucio, to the datasets that are storedin the INFN-GENOVA_LOCALGROUPDISK
 
+You can list the dataset that you're interested in
+
+rucio ls <scope>:<datasetaname>
+
+Example: rucio ls user.dario:user.dario*data16*DAOD*.root
+Then you can chose the <datasetname> that you want to access via the soft link
+
 mkdir <datasetname>
 cd <datasetname>
 rucio list-file-replicas --rse INFN-GENOVA_LOCALGROUPDISK --link /atlaslocalgroupdisk/:/mnt/project_mnt/atlas/atlaslocalgroupdisk_fs/ <scope>:<datasetname>
