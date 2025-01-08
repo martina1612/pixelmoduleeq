@@ -3,9 +3,19 @@
 #include "fitClass.h"
 #include <string>
 
-void histoFit(TH1F* H_dEdx, TF1* fitFun, float fitLeftMargin,  float fitRightMargin, double& mpv, double& rms, int minEntries, double& chi2R){
+void histoFit(TH1F* H_dEdx, TF1* fitFun, std::string funType, double& mpv, double& rms, int minEntries, double& chi2R){
   
   if(H_dEdx->GetEntries()>minEntries){
+
+    float fitLeftMargin, fitRightMargin;
+
+    if(funType=="landau"){
+      float fitLeftMargin = 0.8;
+      float fitRightMargin = 1.5;
+    } else if (funType=="gaus") {
+      float fitLeftMargin = 1.2;
+      float fitRightMargin = 0.7;
+    }
 
     // Request that the dEdx distribution is "smooth", otherwise rebin until it looks "smooth"
     // "Smooth" = always decreasing in the first four bin after the maximum

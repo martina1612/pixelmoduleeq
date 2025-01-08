@@ -3,6 +3,7 @@
 #include <cmath>
 #include <fstream>
 #include <numeric> // for std::iota
+#include <filesystem>
 
 //ROOT libraries
 #include "TROOT.h"
@@ -29,6 +30,8 @@
 
 using namespace std;
 
+namespace fs = std::filesystem; //alias 
+
 namespace factors{
   float cf_ibl_t0 = 1.13830 ;
   float cf_bl_t0  = 1.03505 ;
@@ -41,8 +44,6 @@ namespace cuts{
 }
 
 namespace fitPar{
-  float fitLeftMargin = 0.8;
-  float fitRightMargin = 1.5;
   string fitFunType = "landau";
   // Minimum number of entries in the dEdx TH1 to perform the fit 
   int minN_entries = 100; 
@@ -111,10 +112,32 @@ int main(){
 
   // Limits for the dEdx Histogram
   float XmindEdx = 0;
-  float XmaxdEdx = 9; 
-   
-  // Decleare the object of the pixelClusterNtuple class
-    vector<string> fileName = {"/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data16/user.dario.data16_13TeV.00298609.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41620692._000001.pixelClusterNtuple.root","/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data16/user.dario.data16_13TeV.00298633.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41620693._000001.pixelClusterNtuple.root","/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data16/user.dario.data16_13TeV.00298687.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root/user.dario.41620694._000001.pixelClusterNtuple.root"};
+  float XmaxdEdx = 9;
+
+    // Decleare the object of the pixelClusterNtuple class
+  vector<string> fileName ;
+  vector<string> datasets = {
+    "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data16/user.dario.data16_13TeV.00298609.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root",
+    "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data16/user.dario.data16_13TeV.00298633.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root",
+    "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data16/user.dario.data16_13TeV.00298687.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root"
+  };
+  
+  for (const auto& directoryPath : datasets) {
+    
+    // Check that the directory exist 
+    if (!fs::exists(directoryPath) || !fs::is_directory(directoryPath)) {
+      cout << "Dataset " << directoryPath << " not found" << endl; 
+      continue;
+    }
+      
+    // Iterate the file inside the dataset
+    for (const auto& entry : fs::directory_iterator(directoryPath)) {
+      if (entry.is_regular_file()) { // Check that it is a regular file 
+	string file =  entry.path().string();
+	fileName.push_back(file); 
+      }
+    }
+  }
   
   TTree *PixelTree = nullptr;  
   pixelClusterNtuple t(PixelTree,fileName);
@@ -715,7 +738,7 @@ int main(){
 	  // Fitting function
 	  TF1 *fitFun = new TF1(fitFunName.c_str(),fitPar::fitFunType.c_str());
 	  
-	  histoFit(h_dEdx, fitFun, fitPar::fitLeftMargin, fitPar::fitRightMargin, mpv, rms, fitPar::minN_entries, chi2R);
+	  histoFit(h_dEdx, fitFun, fitPar::fitFunType, mpv, rms, fitPar::minN_entries, chi2R);
 	
 	  // Saving mpv in the output file
 	  mpv_file_etaPhi_modules << m_bec[layer] << " " << m_layerID[layer] << " "
@@ -1079,7 +1102,7 @@ int main(){
       // Fitting function
       TF1 *fitFun = new TF1(fitFunName.c_str(),fitPar::fitFunType.c_str());
 	  
-      histoFit(h_dEdx, fitFun, fitPar::fitLeftMargin, fitPar::fitRightMargin, mpv, rms, fitPar::minN_entries, chi2R);
+      histoFit(h_dEdx, fitFun, fitPar::fitFunType, mpv, rms, fitPar::minN_entries, chi2R);
 	
       // Saving mpv in the output file
       mpv_file_etaPhi_slice << m_bec[layer] << " " << m_layerID[layer] << " "
