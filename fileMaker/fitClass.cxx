@@ -84,7 +84,7 @@ void histoFit(TH1F* H_dEdx, TF1* fitFun, std::string funType, double& mpv, doubl
     // Initialize MPV to bin center of bin with maximum 
     fitFun->SetParameter(1,H_dEdx->GetBinCenter(bin_max_center));
     // Initialize sigma from fwhm
-    fitFun->SetParameter(2,fwhm/2.35);
+    //fitFun->SetParameter(2,fwhm/2.35);
     
     // Fit the histogram in the specified range
     H_dEdx->Fit(fitFun,"RQ");
@@ -104,6 +104,7 @@ void histoFit(TH1F* H_dEdx, TF1* fitFun, std::string funType, double& mpv, doubl
       int bin = 1 ; 
     
       while (ndf==0) {
+	int bin_max = H_dEdx->GetMaximumBin();
 	float binL_fit_ext = H_dEdx->FindBin(bin_max_center-fitLeftMargin*(fwhm/2))-bin ;
 	float binR_fit_ext = H_dEdx->FindBin(bin_max_center+fitRightMargin*(fwhm/2))+bin ;
 	
@@ -114,7 +115,7 @@ void histoFit(TH1F* H_dEdx, TF1* fitFun, std::string funType, double& mpv, doubl
 
 	fitFun->SetParameter(1,H_dEdx->GetBinCenter(bin_max_center));
 	// Initialize sigma from fwhm
-	fitFun->SetParameter(2,fwhm/2.35);
+	//fitFun->SetParameter(2,fwhm/2.35);
     
 	// Fit the histogram in the specified range
 	H_dEdx->Fit(fitFun,"RQ");
