@@ -124,14 +124,6 @@ int main(int argc, char* argv[]) {
   string dataset_name = argv[1];
   vector<string> datasets; 
   datasets.push_back(dataset_name);
-
-  /*
-  vector<string> datasets = {
-    "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data16/user.dario.data16_13TeV.00298609.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root",
-    "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data16/user.dario.data16_13TeV.00298633.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root",
-    "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data16/user.dario.data16_13TeV.00298687.physics_Main.merge.DAOD_IDTIDE.r13286_p4984_gta91.v00_pixelClusterNtuple.root"
-   };
-  */
   
   for (const auto& directoryPath : datasets) {
     
