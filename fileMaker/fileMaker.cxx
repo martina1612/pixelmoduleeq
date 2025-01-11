@@ -164,6 +164,7 @@ int main(int argc, char* argv[]) {
     if (ientry < 0) break; 
   	  // Reading variables
   	  run_number         =  t.runNumber;
+	  cout << run_number << endl; 
   }
 
   //Create output file .root

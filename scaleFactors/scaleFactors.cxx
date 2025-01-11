@@ -4,6 +4,7 @@
 #include <fstream>
 #include <numeric> // for std::iota
 #include <filesystem>
+#include <regex>
 
 //ROOT libraries
 #include "TROOT.h"
@@ -74,7 +75,7 @@ int main(int argc, char* argv[]) {
   } 
 
   /*******************************************************************************/
-  // 1) Open the files with the dEdx MPV
+  // 0) Setup utils
   
   TApplication app(0,NULL,NULL);
 
@@ -92,6 +93,49 @@ int main(int argc, char* argv[]) {
   iota(detGeo::Layer2_phiM.begin(),detGeo::Layer2_phiM.end(), 0);
   iota(detGeo::EC_phiM.begin(),detGeo::EC_phiM.end(), 0);
 
+  // Mapping etaM per layer in a map
+  map<string, vector<int>*> m_etaM;
+  m_etaM["IBL"]        = &detGeo::IBL_etaM;
+  m_etaM["B_Layer"]    = &detGeo::Blayer_etaM;
+  m_etaM["Layer_1"]    = &detGeo::Layer1_etaM;
+  m_etaM["Layer_2"]    = &detGeo::Layer2_etaM;
+  m_etaM["EndCapC_D1"] = &detGeo::EC_etaM;
+  m_etaM["EndCapC_D2"] = &detGeo::EC_etaM;
+  m_etaM["EndCapC_D3"] = &detGeo::EC_etaM;
+  m_etaM["EndCapA_D1"] = &detGeo::EC_etaM;
+  m_etaM["EndCapA_D2"] = &detGeo::EC_etaM;
+  m_etaM["EndCapA_D3"] = &detGeo::EC_etaM;
+
+  // Mapping bec per layer in a map
+  map<string,int> m_bec;
+  m_bec["IBL"]        = detGeo::isBarrel;
+  m_bec["B_Layer"]    = detGeo::isBarrel;
+  m_bec["Layer_1"]    = detGeo::isBarrel;
+  m_bec["Layer_2"]    = detGeo::isBarrel;
+  m_bec["EndCapC_D1"] = detGeo::isECC;
+  m_bec["EndCapC_D2"] = detGeo::isECC;
+  m_bec["EndCapC_D3"] = detGeo::isECC;
+  m_bec["EndCapA_D1"] = detGeo::isECA;
+  m_bec["EndCapA_D2"] = detGeo::isECA;
+  m_bec["EndCapA_D3"] = detGeo::isECA;
+
+  // Mapping layer variables in a map
+  map<string,int> m_layerID;
+  m_layerID["IBL"]        = detGeo::isIBL;
+  m_layerID["B_Layer"]    = detGeo::isBlayer;
+  m_layerID["Layer_1"]    = detGeo::isLayer1;
+  m_layerID["Layer_2"]    = detGeo::isLayer2;
+  m_layerID["EndCapC_D1"] = detGeo::isD1;
+  m_layerID["EndCapC_D2"] = detGeo::isD2;
+  m_layerID["EndCapC_D3"] = detGeo::isD3;
+  m_layerID["EndCapA_D1"] = detGeo::isD1;
+  m_layerID["EndCapA_D2"] = detGeo::isD2;
+  m_layerID["EndCapA_D3"] = detGeo::isD3;
+
+
+  /*******************************************************************************/
+  // 1) Open the files with the dEdx MPV
+  
   // Set path to t0 dataset
   int t0_runNum = 298687;
   string t0_DirPath = "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data16_RootFiles/";
@@ -103,12 +147,64 @@ int main(int argc, char* argv[]) {
   TFile *s0_file = TFile::Open(s0_fileName.c_str()); // dataset to compute SF for
 
   /*******************************************************************************/
-  // 1) Open the dEdx MPV maps and compute the SFs
+  // 2) Open the dEdx MPV maps and compute the SFs and save them in a TTree
 
+  
   string mpvMap_name = "Slice_mpv_map_";
 
   // List of detector layer to be read from the histo root file
-  vector<string> v_layer = {"IBL", "B_Layer", "Layer_1", "Layer_2", "EndCapC_D1", "EndCapC_D2", "EndCapC_D3", "EndCapA_D1", "EndCapA_D2", "EndCapA_D3"};
+  // Layers to compute the SF for
+  vector<string> v_layer = {"IBL", "B_Layer", "Layer_1", "EndCapC_D1", "EndCapC_D2", "EndCapC_D3", "EndCapA_D1", "EndCapA_D2", "EndCapA_D3"};
+
+  // Open or create the ROOT file
+  TFile *file = TFile::Open("events.root", "UPDATE");
+  if (!file || file->IsZombie()) {
+    cerr << "Error: Could not open or create the file events.root." << endl;
+    return 1;
+  }
+
+  // Check if the TTree exists
+  TTree *tree = dynamic_cast<TTree*>(file->Get("SFs_TTree"));
+  bool treeExists = (tree != nullptr);
+  
+  // Define variables for the TTree
+  int runNumber;
+  int bec, layerID, etaM;
+  double SF;
+
+  // If the tree exists, set its branches for writing
+  if (treeExists) {
+    tree->SetBranchAddress("runNumber", &runNumber);
+    tree->SetBranchAddress("bec", &bec);
+    tree->SetBranchAddress("layerID", &layerID);
+    tree->SetBranchAddress("etaM", &etaM);
+    tree->SetBranchAddress("SF", &SF);
+    cout << "TTree already exists. New entries will be added." << endl;
+  } else {
+    // Create a new TTree
+    tree = new TTree("SFs_TTree", "Tree with scale factors per Run, Layer, etaModule");
+    tree->Branch("runNumber", &runNumber, "runNumber/I");
+    tree->Branch("bec", &bec, "bec/I");
+    tree->Branch("layerID", &layerID, "layerID/I");
+    tree->Branch("etaM", &etaM, "etaM/I");
+    tree->Branch("SF", &SF, "SF/D");
+    cout << "TTree does not exist. A new TTree has been created." << endl;
+  }
+  
+  // Filling the TTree
+
+  // Getting run number
+  regex run_regex("Run_(\\d+)");
+  smatch match;
+  if (regex_search(s0_fileName, match, run_regex)) {
+    string run_number = match[1];
+    runNumber = stoi(run_number);
+  } else {
+    cerr << "Run number not found in the input file name!" << endl;
+    s0_file->Close();
+    file->Close();
+    return 1;
+  }
 
   // Loop over mpv TH2 maps
   for (const string& layer : v_layer) {
@@ -144,20 +240,35 @@ int main(int argc, char* argv[]) {
     for (int n=1; n<histo_sf->GetNbinsX()+1; n++){
       double t0_mpv = histo_t0->GetBinContent(n,1);
       double s0_mpv = histo_s0->GetBinContent(n,1);
+
+      bec = m_bec[layer];
+      layerID = m_layerID[layer];
+      etaM = histo_t0->GetXaxis()->GetBinCenter(n);
+
+      // Check that the dEdx TH1 has been fitted
+      // Note that MPV is set to -1 if the number of hits is very low and the TH1 is not fitted      
+      
       if(t0_mpv != -1 && s0_mpv != -1){
-	double sf = t0_mpv / s0_mpv;
-	histo_sf->SetBinContent(n,1,sf);  
+	SF = t0_mpv / s0_mpv; // Calculate the scale factor
+	histo_sf->SetBinContent(n,1,SF); 
       } else {
-	histo_sf->SetBinContent(n,1,-1);  
-      }      
+	SF = -1; // Set the SF to -1 if the dEdx has not been fitted due to low number of entries
+	histo_sf->SetBinContent(n,1,SF);  
+      }
+      
+      // Filling the TTree
+      tree->Fill();
+      
     }
-
-    histo_sf->Draw("colz text90");
-    app.Run(true);
-
+    
   }
-
   
+  file->cd();
+  tree->Write();
+  file->Close();
+  
+  delete file; 
   
   return 0; 
+
 }
