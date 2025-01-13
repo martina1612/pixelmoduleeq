@@ -4,6 +4,7 @@
 #include <fstream>
 #include <numeric> // for std::iota
 #include <filesystem>
+#include <regex>
 
 //ROOT libraries
 #include "TROOT.h"
@@ -157,15 +158,55 @@ int main(int argc, char* argv[]) {
   vector<vector<int>>   *v_clu_on_trk_etaM;
   vector<vector<int>>   *v_clu_on_trk_phiM;
   vector<vector<float>> *v_clu_on_trk_dEdx;
-  
+
+  // Reading run number from the dataset name
+  regex run_regex("\\.(\\d{8})\\.");
+  smatch match;
+  string runNumber_fromPath; 
+
+
+  if (regex_search(dataset_name, match, run_regex)) {
+    runNumber_fromPath = match[1];
+  } else { 
+    cout << "******************************************************************" << endl; 
+    cerr << "Not able to extract run number from the dataset name" << endl; 
+    cout << "******************************************************************" << endl; 
+    exit(EXIT_FAILURE);
+  }
+
+  cout << "******************************************************************" << endl; 
+  cout << "Analyzing ATLAS Run: " << runNumber_fromPath << endl; 
+  cout << "******************************************************************" << endl; 
+
+
+  // Reading run number from the cluster TTree
   for (Long64_t jentry=0; jentry<n_entries;jentry++) {
     t.fChain->GetEntry(jentry);
     Long64_t ientry = t.LoadTree(jentry);
     if (ientry < 0) break; 
-  	  // Reading variables
-  	  run_number         =  t.runNumber;
-	  cout << run_number << endl; 
+    run_number =  t.runNumber;
   }
+
+  // Check that the dataset is not empty
+  // If the dataset is empty the code will pick up a random run number from the cluster TTree
+  // So we can compare this number with the run number we got from the dataset name
+  // If the two numbers are different, the code will skip this dataset
+  
+  string run_number_full = "00"+to_string(run_number); 
+
+  
+  if(run_number_full == runNumber_fromPath){
+    cout << "******************************************************************" << endl; 
+    cout << "The given dataset is not empty, preparing to read the cluster dEdx TTree" << endl; 
+    cout << "******************************************************************" << endl; 
+  } else {
+    cout << "******************************************************************" << endl; 
+    cerr << " The given dataset is empty: skipping" << endl; 
+    cout << "******************************************************************" << endl; 
+    exit(EXIT_FAILURE);
+  }
+  
+   
 
   //Create output file .root
   string file_name = "HistoFile_Run_" + to_string(run_number)+".root"; 
@@ -318,6 +359,11 @@ int main(int argc, char* argv[]) {
       h_dEdx_ECA_D3_module[i][j] = h_tmp_d3; 
     }
   }
+
+  cout << "******************************************************************" << endl; 
+  cout << "Filling cluster dEdx histograms per each eta-phi module" << endl; 
+  cout << "******************************************************************" << endl; 
+
   
   // Reading data and filling the Histograms
   for (Long64_t jentry=0; jentry<n_entries;jentry++) {
@@ -563,6 +609,10 @@ int main(int argc, char* argv[]) {
 
   /*******************************************************************************/
   // 2) Fitting TH1D per each eta_module
+  cout << "******************************************************************" << endl; 
+  cout << "Preare to fit cluster dEdx histograms per each eta-phi module" << endl; 
+  cout << "******************************************************************" << endl; 
+
 
   // Output file
   ofstream mpv_file_etaPhi_modules;
@@ -825,6 +875,11 @@ int main(int argc, char* argv[]) {
 
   /*******************************************************************************/
   // 3) Finding outliers and making eta-module-slice TH1D of dEdx
+  cout << "******************************************************************" << endl; 
+  cout << "looking for outliers" << endl; 
+  cout << "Prepare to fill eta-module-slice dEdx histograms with not-outilier modules" << endl; 
+  cout << "******************************************************************" << endl; 
+  
 
   // Create the directory where I can store the outliers modules
   gDirectory->cd("/");
@@ -1040,6 +1095,10 @@ int main(int argc, char* argv[]) {
   
   /*******************************************************************************/
   // 3) Fitting TH1D per each eta_module
+  cout << "******************************************************************" << endl; 
+  cout << "Prepare to fit eta-module-slice dEdx histograms" << endl; 
+  cout << "******************************************************************" << endl; 
+
 
   // Output file
   ofstream mpv_file_etaPhi_slice;
