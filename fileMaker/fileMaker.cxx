@@ -178,14 +178,9 @@ int main(int argc, char* argv[]) {
   cout << "Analyzing ATLAS Run: " << runNumber_fromPath << endl; 
   cout << "******************************************************************" << endl; 
 
-
-  // Reading run number from the cluster TTree
-  for (Long64_t jentry=0; jentry<n_entries;jentry++) {
-    t.fChain->GetEntry(jentry);
-    Long64_t ientry = t.LoadTree(jentry);
-    if (ientry < 0) break; 
-    run_number =  t.runNumber;
-  }
+  // Getting run number from the cluster Tree
+  t.fChain->GetEntry(1);
+  run_number =  t.runNumber;
 
   // Check that the dataset is not empty
   // If the dataset is empty the code will pick up a random run number from the cluster TTree
@@ -613,12 +608,6 @@ int main(int argc, char* argv[]) {
   cout << "Preare to fit cluster dEdx histograms per each eta-phi module" << endl; 
   cout << "******************************************************************" << endl; 
 
-
-  // Output file
-  ofstream mpv_file_etaPhi_modules;
-  string ofile_name = "mpv_file_etaPhi_modules_run_" + to_string(run_number) + ".dat" ; 
-  mpv_file_etaPhi_modules.open(ofile_name.c_str());
-
   // Mapping etaM & phiM per layer in a map
   map<string, vector<int>*> m_etaM;
   m_etaM["IBL"]        = &detGeo::IBL_etaM;
@@ -794,11 +783,6 @@ int main(int argc, char* argv[]) {
 	  
 	  histoFit(h_dEdx, fitFun, fitPar::fitFunType, mpv, rms, fitPar::minN_entries, chi2R);
 	
-	  // Saving mpv in the output file
-	  mpv_file_etaPhi_modules << m_bec[layer] << " " << m_layerID[layer] << " "
-				  << etaM << " " << phiM << " " << dEdx_N_entries << " "
-				  << chi2R << " " << mpv << endl; 	
-	  
 	  // print an error if ndf = 0
 	  if(to_string(chi2R)=="inf") cout << "Error fit ndf=0 " << layer << " etaM " << etaM << " phiM " << phiM << endl;
 
@@ -870,8 +854,6 @@ int main(int argc, char* argv[]) {
       Nentries_2D->Write();
     }
   }
-
-  mpv_file_etaPhi_modules.close(); 
 
   /*******************************************************************************/
   // 3) Finding outliers and making eta-module-slice TH1D of dEdx
@@ -1099,12 +1081,6 @@ int main(int argc, char* argv[]) {
   cout << "Prepare to fit eta-module-slice dEdx histograms" << endl; 
   cout << "******************************************************************" << endl; 
 
-
-  // Output file
-  ofstream mpv_file_etaPhi_slice;
-  string ofile_name_slice = "mpv_file_eta_slice_run_" + to_string(run_number) + ".dat" ; 
-  mpv_file_etaPhi_slice.open(ofile_name_slice.c_str());
-
   // Create a Directory where I can store the EtaModule slice TH1F after the fit
   string etaM_slice_Fit_dir = "Fit_Eta_Modules_Slice";
 
@@ -1166,12 +1142,7 @@ int main(int argc, char* argv[]) {
       TF1 *fitFun = new TF1(fitFunName.c_str(),fitPar::fitFunType.c_str());
 	  
       histoFit(h_dEdx, fitFun, fitPar::fitFunType, mpv, rms, fitPar::minN_entries, chi2R);
-	
-      // Saving mpv in the output file
-      mpv_file_etaPhi_slice << m_bec[layer] << " " << m_layerID[layer] << " "
-			      << etaM  << " " << dEdx_N_entries << " "
-			      << chi2R << " " << mpv << endl; 	
-	  
+      
       // print an error if ndf = 0
       if(to_string(chi2R)=="inf") cout << "Error fit ndf=0 " << layer << " etaM " << etaM << endl;
 
