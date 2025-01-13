@@ -22,7 +22,7 @@ MPV, RMS, Chi2R and the number of entries of each TH1D per eta-module-slice are 
 
 make
 The code takes one argument
-./pixelClusterNtuple <path_to_dataset>
+./fileMaker <path_to_dataset>
 
 ### histoMaker
 ```
