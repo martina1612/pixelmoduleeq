@@ -138,8 +138,8 @@ int main(int argc, char* argv[]) {
   
   // Set path to t0 dataset
   int t0_runNum = 298687;
-  string t0_DirPath = "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data16_RootFiles/";
-  string t0_fileName = t0_DirPath + "HistoFile_Run_" + to_string(t0_runNum) +".root" ;
+  string t0_DirPath = "/home/sravera/dEdxEqualization/data_t0/";
+  string t0_fileName = t0_DirPath + "HistoFile_t0_Run_" + to_string(t0_runNum) +".root" ;
   string s0_fileName = argv[1]; 
 
   // Open the root files with the dEdx informations
@@ -157,7 +157,7 @@ int main(int argc, char* argv[]) {
   vector<string> v_layer = {"IBL", "B_Layer", "Layer_1", "EndCapC_D1", "EndCapC_D2", "EndCapC_D3", "EndCapA_D1", "EndCapA_D2", "EndCapA_D3"};
 
   // Open or create the ROOT file
-  TFile *file = TFile::Open("events.root", "UPDATE");
+  TFile *file = TFile::Open("data16.root", "UPDATE");
   if (!file || file->IsZombie()) {
     cerr << "Error: Could not open or create the file events.root." << endl;
     return 1;
