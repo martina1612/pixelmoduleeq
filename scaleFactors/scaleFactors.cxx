@@ -138,7 +138,11 @@ int main(int argc, char* argv[]) {
   
   // Set path to t0 dataset
   int t0_runNum = 298687;
+<<<<<<< HEAD
   string t0_DirPath = "/home/sravera/dEdxEqualization/data_t0/";
+=======
+  string t0_DirPath = "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data16_RootFiles/";
+>>>>>>> 0ac52b5507b6c63a6aedbab7f18d1947ef347756
   string t0_fileName = t0_DirPath + "HistoFile_t0_Run_" + to_string(t0_runNum) +".root" ;
   string s0_fileName = argv[1]; 
 
@@ -169,8 +173,11 @@ int main(int argc, char* argv[]) {
   
   // Define variables for the TTree
   int runNumber;
-  int bec, layerID, etaM;
-  double SF;
+  auto bec = new vector<int>();
+  auto layerID = new vector<int>();
+  auto etaM = new vector<vector<double>>();
+  auto SF = new vector<vector<double>>();
+
 
   // If the tree exists, set its branches for writing
   if (treeExists) {
@@ -184,10 +191,10 @@ int main(int argc, char* argv[]) {
     // Create a new TTree
     tree = new TTree("SFs_TTree", "Tree with scale factors per Run, Layer, etaModule");
     tree->Branch("runNumber", &runNumber, "runNumber/I");
-    tree->Branch("bec", &bec, "bec/I");
-    tree->Branch("layerID", &layerID, "layerID/I");
-    tree->Branch("etaM", &etaM, "etaM/I");
-    tree->Branch("SF", &SF, "SF/D");
+    tree->Branch("bec", &bec);
+    tree->Branch("layerID", &layerID);
+    tree->Branch("etaM", &etaM);
+    tree->Branch("SF", &SF);
     cout << "TTree does not exist. A new TTree has been created." << endl;
   }
   
@@ -236,32 +243,42 @@ int main(int argc, char* argv[]) {
     string sf_h_name = "sf_etaSlice_" + layer; 
     TH2F* histo_sf = (TH2F*)histo_t0->Clone(sf_h_name.c_str());
 
-    
+    // Filling bec and layerID info
+    bec->push_back(m_bec[layer]);
+    layerID->push_back( m_layerID[layer]);
+
+    vector<double> etaM_layer ;
+    vector<double> SF_layer; 
     for (int n=1; n<histo_sf->GetNbinsX()+1; n++){
       double t0_mpv = histo_t0->GetBinContent(n,1);
       double s0_mpv = histo_s0->GetBinContent(n,1);
 
-      bec = m_bec[layer];
-      layerID = m_layerID[layer];
-      etaM = histo_t0->GetXaxis()->GetBinCenter(n);
+      etaM_layer.push_back(histo_t0->GetXaxis()->GetBinCenter(n));
 
       // Check that the dEdx TH1 has been fitted
       // Note that MPV is set to -1 if the number of hits is very low and the TH1 is not fitted      
       
       if(t0_mpv != -1 && s0_mpv != -1){
-	SF = t0_mpv / s0_mpv; // Calculate the scale factor
-	histo_sf->SetBinContent(n,1,SF); 
+	double sf = t0_mpv / s0_mpv; // Calculate the scale factor
+	histo_sf->SetBinContent(n,1,sf);
+	SF_layer.push_back(sf); 
       } else {
-	SF = -1; // Set the SF to -1 if the dEdx has not been fitted due to low number of entries
-	histo_sf->SetBinContent(n,1,SF);  
+	double sf = -1; // Set the SF to -1 if the dEdx has not been fitted due to low number of entries
+	histo_sf->SetBinContent(n,1,sf);
+	SF_layer.push_back(sf); 
       }
-      
-      // Filling the TTree
-      tree->Fill();
-      
+   
     }
-    
+
+    etaM->push_back(etaM_layer);
+    SF->push_back(SF_layer);
+
   }
+
+  
+  // Filling the TTree
+  tree->Fill();
+      
   
   file->cd();
   tree->Write();
