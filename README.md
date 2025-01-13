@@ -14,6 +14,16 @@ git checkout devel
 ## Usage
 Starting from the `pixelmoduleEq/` directory:
 
+### fileMaker
+```
+cd fileMaker/
+It reads the cluster Tree. Makes dEdx histograms. Fit them and look for outliers. Then it produce eta-module-slices TH1 and fit them. 
+MPV, RMS, Chi2R and the number of entries of each TH1D per eta-module-slice are stored in a root file in TH2 maps. 
+
+make
+The code takes one argument
+./pixelClusterNtuple <path_to_dataset>
+
 ### histoMaker
 ```
 cd histoMaker/
