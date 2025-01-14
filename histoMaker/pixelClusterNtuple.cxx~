@@ -2,6 +2,7 @@
 #include <string>
 #include <cmath>
 #include <fstream>
+#include <numeric> // for std::iota
 
 //ROOT libraries
 #include "TROOT.h"
@@ -22,6 +23,13 @@
 #include "pixelClusterNtuple.h"
 
 using namespace std;
+
+namespace cuts{
+  float pt_cut = 100; // Select only tracks with pt higher that pt_cut (Expressed in MeV)
+  float d0_cut = 1.5;  // Select only tracks with |d0| < 1.5 mm  
+  float SS_cut = 0;    // Select only tracks without share or split hits 
+  float N_SiHits_cut = 6;  // Select only tracks that have at least 7 Si hits 
+}
 
 namespace detGeo{
   // IBL: bec=0; layer=0; etaM=[-10,9] {Planars=[-6,5] & 3D=[6,9;-10,7]}; phiM=[0,13]
@@ -47,22 +55,39 @@ namespace detGeo{
   int isD2 = 1;
   int isD3 = 2; 
   // Define eta module variables
-  vector<int> IBL_etaM = {-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,+1,+2,+3,+4,+5,+6,+7,+8,+9};
-  vector<int> Blayer_etaM = {-6,-5,-4,-3,-2,-1,+0,+1,+2,+3,+4,+5,+6};
-  vector<int> Layer1_etaM = {-6,-5,-4,-3,-2,-1,+0,+1,+2,+3,+4,+5,+6};
-  vector<int> Layer2_etaM = {-6,-5,-4,-3,-2,-1,+0,+1,+2,+3,+4,+5,+6};
-  vector<int> EC_etaM = {0};
+  vector<int> IBL_etaM(20);
+  vector<int> Blayer_etaM(13);
+  vector<int> Layer1_etaM(13);
+  vector<int> Layer2_etaM(13);
+  vector<int> EC_etaM(1);
   // Define phi module variables
-  vector<int> IBL_phiM = {0,1,2,3,4,5,6,7,8,9,10,11,12,13};
-  vector<int> Blayer_phiM = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21};
-  vector<int> Layer1_phiM = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37};
-  vector<int> Layer2_phiM = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51};
-  vector<int> EC_phiM = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47};
+  vector<int> IBL_phiM(14);
+  vector<int> Blayer_phiM(22);
+  vector<int> Layer1_phiM(38);
+  vector<int> Layer2_phiM(52);
+  vector<int> EC_phiM(48);
 }
 
 int main(){
 
+// Compute dEdx flag
+bool computedEdx = true; 
+
   TApplication app(0,NULL,NULL);
+
+  // Filling etaM & phiM vectors with the detector values
+  // Eta modules
+  iota(detGeo::IBL_etaM.begin(),detGeo::IBL_etaM.end(), -10);
+  iota(detGeo::Blayer_etaM.begin(),detGeo::Blayer_etaM.end(), -6);
+  iota(detGeo::Layer1_etaM.begin(),detGeo::Layer1_etaM.end(), -6);
+  iota(detGeo::Layer2_etaM.begin(),detGeo::Layer2_etaM.end(), -6);
+  iota(detGeo::EC_etaM.begin(),detGeo::EC_etaM.end(), 0);
+  // Phi modules
+  iota(detGeo::IBL_phiM.begin(),detGeo::IBL_phiM.end(), 0);
+  iota(detGeo::Blayer_phiM.begin(),detGeo::Blayer_phiM.end(), 0);
+  iota(detGeo::Layer1_phiM.begin(),detGeo::Layer1_phiM.end(), 0);
+  iota(detGeo::Layer2_phiM.begin(),detGeo::Layer2_phiM.end(), 0);
+  iota(detGeo::EC_phiM.begin(),detGeo::EC_phiM.end(), 0);
 
   //Number of bins for the dEdx Histogram
   int binsdEdx = 240;
@@ -72,29 +97,67 @@ int main(){
   float XmaxdEdx = 9; 
    
   // Decleare the object of the pixelClusterNtuple class
-  pixelClusterNtuple t;
+  // vector<string> fileName = {"user.dario.41520702._000001.pixelClusterNtuple.root"};
+  // vector<string> fileName = {"/eos/user/d/dario/dEdx2024_IDTIDE/user.dario/user.dario.41601489._000001.pixelClusterNtuple.root"};
+
+// vector<string> fileName = {"/eos/user/g/gemmec/Documents/dEdx_2023/DataFiles/user.dario.data15_13TeV.00279598*/*/*.root"};
+// vector<string> fileName = {"/eos/user/g/gemmec/Documents/dEdx_2023/DataFiles/user.dario.data15_13TeV.00280614*/*/*.root"};
+// vector<string> fileName = {"/eos/user/g/gemmec/Documents/dEdx_2023/DataFiles/user.dario.data15_13TeV.00284427*/*/*.root"};
+ 
+// vector<string> fileName = {"/eos/user/g/gemmec/Documents/dEdx_2023/DataFiles/user.dario.data23_13p6TeV.00451587*/*/*.root"};
+// vector<string> fileName = {"/eos/user/g/gemmec/Documents/dEdx_2023/DataFiles/user.dario.data23_13p6TeV.00452241*/*/*.root"};
+ vector<string> fileName = {"/home/sravera/dEdxEqualization/data_lowPt/user.dario.grid_cluster_00329542b_pixelClusterNtuple.root/*.root"};
+// vector<string> fileName = {"/eos/user/g/gemmec/Documents/dEdx_2023/DataFiles/user.dario.data23_13p6TeV.00455857*/*/*.root"};
+std::cout << "File Opened" << std::endl;
+
+  TTree *PixelTree = nullptr;  
+  pixelClusterNtuple t(PixelTree,fileName);
   
   //Getting the number of entries in the Tree
   Long64_t n_entries = t.fChain->GetEntriesFast();
 
-  // Reading variables from the three
-  int                    run_number; 
+  // Reading variables from the tree
+  int                    run_number;
+  vector<float>         *v_track_d0;
+  vector<float>         *v_track_pt;  
+  vector<float>         *v_track_p;  
+   vector<float>   *v_track_isoPt30;
+   vector<float>   *v_track_isoPt20;
+   vector<unsigned char> *v_track_nPixelSharedHits;
+   vector<unsigned char> *v_track_nPixelSplitHits;
+   vector<float>  	 *v_track_PixeldEdx;
+   vector<unsigned char> *v_track_nOfContribPixelLayers;
+   vector<unsigned char> *v_track_nUsedHitsdEdx;
+   vector<unsigned char> *v_track_nOfIBLOverflowsdEdx;
+   vector<unsigned char> *v_track_nPixelHits;
+   vector<unsigned char> *v_track_nSCTHits;
+   vector<unsigned char> *v_track_nTRTHits;
+   vector<bool>    *v_track_muonMatched;
+ 
   vector<vector<int>>   *v_clu_on_trk_bec;
   vector<vector<int>>   *v_clu_on_trk_layer;
   vector<vector<int>>   *v_clu_on_trk_etaM;
   vector<vector<int>>   *v_clu_on_trk_phiM;
   vector<vector<float>> *v_clu_on_trk_dEdx;
-  
-  for (Long64_t jentry=0; jentry<n_entries;jentry++) {
+  vector<vector<float>> *v_clu_on_trk_localPhi;
+  vector<vector<float>> *v_clu_on_trk_localTheta;
+  vector<vector<int>>   *v_clu_on_trk_Size;
+  vector<vector<int>>   *v_clu_on_trk_SizePhi;
+  vector<vector<int>>   *v_clu_on_trk_SizeZ;
+
+
+  for (Long64_t jentry=0; jentry<2;jentry++) {  
+//  for (Long64_t jentry=0; jentry<n_entries;jentry++) {
     t.fChain->GetEntry(jentry);
     Long64_t ientry = t.LoadTree(jentry);
     if (ientry < 0) break; 
     // Reading variables
     run_number         =  t.runNumber; 
   }
+  std::cout << "File Opened " << run_number << std::endl;
 
   //Create output file .root
-  string file_name = "HistoFile_Run_" + to_string(run_number)+".root"; 
+  string file_name = "HistoFile_Run_" + to_string(run_number)+"_lowbetagamma.root"; 
   TFile *ofile = new TFile(file_name.c_str(),"RECREATE");
 
   //Create directories for module level histograms
@@ -122,6 +185,12 @@ int main(){
   TDirectory *dir_etaMod_ECA_D1 = dir_etaMod->mkdir("EndCapA_D1");
   TDirectory *dir_etaMod_ECA_D2 = dir_etaMod->mkdir("EndCapA_D2");
   TDirectory *dir_etaMod_ECA_D3 = dir_etaMod->mkdir("EndCapA_D3");
+
+  //Create directories for module level histograms
+  TDirectory *dir_cluster = ofile->mkdir("ClusterPlots");
+  //Create directories for dEdx
+  TDirectory *dir_Track_dEdx = ofile->mkdir("Track_dEdx");
+
 
   /**************** IBL ****************/
   // Decleare histograms for B-layer
@@ -314,39 +383,127 @@ int main(){
     h_tmp_d3->SetName(h_name_d3.c_str());
   }
 
+  /************** Cluster Size **************/
+  
+  // Declare histograms for Cluster  Charge 
+      TH2F *h2_NPixY_Theta_IBL = new TH2F("h2_NPixY_Theta_IBL","h2_NPixY_Theta_IBL",60,-3,3,21,-0.5,20.5);
+      TH2F *h2_NPixX_Phi_IBL  = new TH2F("h2_NPixX_Phi_IBL","h2_NPixX_Phi_IBL",60,-3,3,21,-0.5,20.5);
+      TH2F *h2_NPixY_Theta_L0 = new TH2F("h2_NPixY_Theta_L0","h2_NPixY_Theta_L0",60,-3,3,21,-0.5,20.5);
+      TH2F *h2_NPixX_Phi_L0   = new TH2F("h2_NPixX_Phi_L0","h2_NPixX_Phi_L0",60,-3,3,21,-0.5,20.5);
+      TH2F *h2_NPixY_Theta_L1 = new TH2F("h2_NPixY_Theta_L1","h2_NPixY_Theta_L1",60,-3,3,21,-0.5,20.5);
+      TH2F *h2_NPixX_Phi_L1   = new TH2F("h2_NPixX_Phi_L1","h2_NPixX_Phi_L1",60,-3,3,21,-0.5,20.5);
+      TH2F *h2_NPixY_Theta_L2 = new TH2F("h2_NPixY_Theta_L2","h2_NPixY_Theta_L2",60,-3,3,21,-0.5,20.5);
+      TH2F *h2_NPixX_Phi_L2   = new TH2F("h2_NPixX_Phi_L2","h2_NPixX_Phi_L2",60,-3,3,21,-0.5,20.5);
+
+
+  /************** track dEdx  **************/
+
+  // Declare histograms at tracklevel 
+      TH2F *h2_dEdx_p = new TH2F("h2_dEdx_p","h2_dEdx_p",100,0,10,binsdEdx,XmindEdx,XmaxdEdx);
+      TH1F *h1_dEdx = new TH1F("h1_dEdx","h1_dEdx",binsdEdx,XmindEdx,XmaxdEdx);
+      TH1F *h1_dEdx_new = new TH1F("h1_dEdx_new","h1_dEdx_new",binsdEdx,XmindEdx,XmaxdEdx);
+      TH1F *h1_dEdxRMS_new = new TH1F("h1_dEdxRMS_new","h1_dEdxRMS_new",100, 0, 1);
+
+
+  // Declare other useful variables
+   float trackdEdx, trackdEdx_weighted, RMStrackdEdx, RMStrackdEdx_weighted;
+   float temp_Sum1;	
+   std::vector<float> clusterdEdx, clusterdEdx_weighted;
+   int nUSEDpixelhits;
+ 
+ 
   
   // Reading data and filling the Histograms
-  for (Long64_t jentry=0; jentry<n_entries;jentry++) {
+//  for (Long64_t jentry=0; jentry<n_entries;jentry++) {
+  for (Long64_t jentry=0; jentry<1000;jentry++) {
     t.fChain->GetEntry(jentry);
     Long64_t ientry = t.LoadTree(jentry);
     if (ientry < 0) break;
+    if((jentry%1000)== 0)std::cout << jentry << std::endl;
+
     
     // Reading variables
-    v_clu_on_trk_layer =  t.clus_on_trk_layer;
-    v_clu_on_trk_dEdx  =  t.clus_on_trk_dEdx;
-    v_clu_on_trk_bec   =  t.clus_on_trk_bec; 
-    v_clu_on_trk_etaM  =  t.clus_on_trk_eta_module;
-    v_clu_on_trk_phiM  =  t.clus_on_trk_phi_module;
+    v_track_d0              = t.track_d0;
+    v_track_pt              = t.track_pt;
+    v_track_p               = t.track_p;
+    v_track_isoPt30   	    = t.track_isoPt30;
+    v_track_isoPt20         = t.track_isoPt20;
+    v_track_nPixelSharedHits    = t.track_nPixelSharedHits;
+    v_track_nPixelSplitHits     = t.track_nPixelSplitHits;
+    v_track_PixeldEdx           = t.track_nPixeldEdx;
+    v_track_nOfContribPixelLayers = t.track_nOfContribPixelLayers;
+    v_track_nUsedHitsdEdx         = t.track_nUsedHitsdEdx;
+    v_track_nOfIBLOverflowsdEdx   = t.track_nOfIBLOverflowsdEdx;
+    v_track_nPixelHits       = t.track_nPixelHits;
+    v_track_nSCTHits         = t.track_nSCTHits;
+    v_track_nTRTHits         = t.track_nTRTHits;
+    v_track_muonMatched      = t.track_muonMatched;   
+    v_clu_on_trk_layer      = t.clus_on_trk_layer;
+    v_clu_on_trk_dEdx       = t.clus_on_trk_dEdx;
+    v_clu_on_trk_bec        = t.clus_on_trk_bec; 
+    v_clu_on_trk_etaM       = t.clus_on_trk_eta_module;
+    v_clu_on_trk_phiM       = t.clus_on_trk_phi_module;
+    v_clu_on_trk_localPhi   = t.clus_on_trk_localPhi;
+    v_clu_on_trk_localTheta = t.clus_on_trk_localTheta;
+    v_clu_on_trk_Size       = t.clus_on_trk_size;
+    v_clu_on_trk_SizePhi    = t.clus_on_trk_sizePhi;
+    v_clu_on_trk_SizeZ      = t.clus_on_trk_sizeZ;
 
     // Loop over the tracks 
     for(int t=0; t< static_cast<int>((*v_clu_on_trk_dEdx).size());t++){
-      
-      // Loop over the clusters
-      for(int c=0; c< static_cast<int>((*v_clu_on_trk_dEdx)[t].size());c++){
 
-	// Controll that dEdx is positive
-	if(static_cast<int>((*v_clu_on_trk_dEdx)[t][c]>=0)){
+      // Selecting good tracks base on pt and d0, Shared/Split cluster and min number of Si hits cuts as defined in namespace cuts
+      float track_d0_val = (*v_track_d0)[t];
+      float track_pt_val = (*v_track_pt)[t]; 
+      float track_SS_val = (*v_track_nPixelSharedHits)[t] + (*v_track_nPixelSplitHits)[t];
+      float track_SiHits_val = (*v_track_nPixelHits)[t] + (*v_track_nSCTHits)[t];
+      float track_muonMatched_val = (*v_track_muonMatched)[t];
+      float track_isoPt30_val     = (*v_track_isoPt30)[t];
+
+//      if(abs(track_d0_val) < cuts::d0_cut && track_pt_val > cuts::pt_cut) {
+//       if(abs(track_d0_val) < cuts::d0_cut && track_pt_val > cuts::pt_cut && track_SS_val == cuts::SS_cut && track_SiHits_val > cuts::N_SiHits_cut && track_isoPt30_val < 300 && track_muonMatched_val==0) {
+      if(abs(track_d0_val) < cuts::d0_cut && (*v_track_p)[t] > 0 && track_SS_val == cuts::SS_cut && track_SiHits_val > cuts::N_SiHits_cut && track_isoPt30_val < 300 && (*v_track_PixeldEdx)[t]>0) {
+      
+      
+	// Initialize useful variables for the dEdx computation     
+  	nUSEDpixelhits = 0;
+ 	trackdEdx = 0;
+ 	trackdEdx_weighted = 0;
+	RMStrackdEdx = 0;
+	RMStrackdEdx_weighted = 0;
+	temp_Sum1 = 0;
+	clusterdEdx.clear();
+	clusterdEdx_weighted.clear();
+
+      	 h2_dEdx_p->Fill((*v_track_p)[t]/1000, (*v_track_PixeldEdx)[t]);
+	 h1_dEdx  ->Fill((*v_track_PixeldEdx)[t]);
+
+	 
+     
+ 	// Loop over the clusters
+	for(int c=0; c< static_cast<int>((*v_clu_on_trk_dEdx)[t].size());c++){
+
+	  // Controll that dEdx is positive
+	  if(static_cast<int>((*v_clu_on_trk_dEdx)[t][c]>=0)){
+	  
+	  
+	    // Fill the dEdx vectors
+	    clusterdEdx.push_back((*v_clu_on_trk_dEdx)[t][c]);
+
 	    // Define etaM and phiM index to map etaM/phiM into the correct position in the TH1F array 
 	    int etaM_index_pix = (*v_clu_on_trk_etaM)[t][c] + 6;
 	    int etaM_index_IBL = (*v_clu_on_trk_etaM)[t][c] + 10;
 	    int phiM_index = (*v_clu_on_trk_phiM)[t][c];
 	    int etaM_index_ec = (*v_clu_on_trk_etaM)[t][c]; 
-
+	    
 	    //Selecting IBL clusters
 	    if( (*v_clu_on_trk_bec)[t][c]==detGeo::isBarrel && (*v_clu_on_trk_layer)[t][c]==detGeo::isIBL){
 	      // Filling histograms for the etaM slices
 	      h_dEdx_IBL_etaM[etaM_index_IBL]->Fill((*v_clu_on_trk_dEdx)[t][c]);
 	      h_dEdx_IBL_module[etaM_index_IBL][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
+	      // fill the cluster size information
+	      h2_NPixY_Theta_IBL->Fill((*v_clu_on_trk_localTheta)[t][c], (*v_clu_on_trk_SizeZ)[t][c]);
+	      h2_NPixX_Phi_IBL->Fill((*v_clu_on_trk_localPhi)[t][c], (*v_clu_on_trk_SizePhi)[t][c]);	      
 	    }
 	
 	    //Selecting B-layer clusters
@@ -354,6 +511,9 @@ int main(){
 	      // Filling histograms for the etaM slices
 	      h_dEdx_Blayer_etaM[etaM_index_pix]->Fill((*v_clu_on_trk_dEdx)[t][c]);
 	      h_dEdx_Blayer_module[etaM_index_pix][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
+	      // fill the cluster size information
+	      h2_NPixY_Theta_L0->Fill((*v_clu_on_trk_localTheta)[t][c], (*v_clu_on_trk_SizeZ)[t][c]);
+	      h2_NPixX_Phi_L0->Fill((*v_clu_on_trk_localPhi)[t][c], (*v_clu_on_trk_SizePhi)[t][c]);	      
 	    }
 
 	    //Selecting Layer1 clusters
@@ -361,13 +521,19 @@ int main(){
 	      // Filling histograms for the etaM slices
 	      h_dEdx_Layer1_etaM[etaM_index_pix]->Fill((*v_clu_on_trk_dEdx)[t][c]);
 	      h_dEdx_Layer1_module[etaM_index_pix][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
+	      // fill the cluster size information
+	      h2_NPixY_Theta_L1->Fill((*v_clu_on_trk_localTheta)[t][c], (*v_clu_on_trk_SizeZ)[t][c]);
+	      h2_NPixX_Phi_L1->Fill((*v_clu_on_trk_localPhi)[t][c], (*v_clu_on_trk_SizePhi)[t][c]);	      
 	    }
 
-	    //Selecting Layer1 clusters
+	    //Selecting Layer2 clusters
 	    else if( (*v_clu_on_trk_bec)[t][c]==detGeo::isBarrel && (*v_clu_on_trk_layer)[t][c]==detGeo::isLayer2){
 	      // Filling histograms for the etaM slices
 	      h_dEdx_Layer2_etaM[etaM_index_pix]->Fill((*v_clu_on_trk_dEdx)[t][c]);
 	      h_dEdx_Layer2_module[etaM_index_pix][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
+	      // fill the cluster size information
+	      h2_NPixY_Theta_L2->Fill((*v_clu_on_trk_localTheta)[t][c], (*v_clu_on_trk_SizeZ)[t][c]);
+	      h2_NPixX_Phi_L2->Fill((*v_clu_on_trk_localPhi)[t][c], (*v_clu_on_trk_SizePhi)[t][c]);	      
 	    }
 
 	    //Selecting ECC D1 clusters
@@ -410,12 +576,36 @@ int main(){
 	      // Filling histograms for the etaM slices
 	      h_dEdx_ECA_D3_etaM[etaM_index_ec]->Fill((*v_clu_on_trk_dEdx)[t][c]);
 	      h_dEdx_ECA_D3_module[etaM_index_ec][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
-	    }
+	    }	     
+	  }
 	}
+	
+	// +++++++ new dEdx +++++ 
+  	// Compute the number of used hits for each track
+	if (clusterdEdx.size()>1 && clusterdEdx.size()<5) {nUSEDpixelhits = clusterdEdx.size() - 1;
+	} else if (clusterdEdx.size()>4) {nUSEDpixelhits = clusterdEdx.size() - 2;
+	} else {nUSEDpixelhits=clusterdEdx.size();}
+	
+	// Sort the cluster charge vectors
+	std::sort(clusterdEdx.begin(),clusterdEdx.end());		
+	for(Int_t il = 0; il < nUSEDpixelhits; il++)trackdEdx += clusterdEdx[il];
+	trackdEdx= trackdEdx/nUSEDpixelhits;	
+	
+	// Compute RMS of Track dEdx standard and with weights	
+	temp_Sum1=0;
+	for(Int_t il = 0; il < nUSEDpixelhits; il++)temp_Sum1 += (clusterdEdx[il]-trackdEdx)*(clusterdEdx[il]-trackdEdx);
+	RMStrackdEdx= sqrt(temp_Sum1/nUSEDpixelhits)/trackdEdx;	
+	
+        h1_dEdx_new   ->Fill(trackdEdx);
+        h1_dEdxRMS_new->Fill(RMStrackdEdx);
+		
       }
     }
   }
-
+  
+  
+  
+  
   // Saving dE/dx histograms 
 
   /***************** IBL ****************/
@@ -626,9 +816,34 @@ int main(){
       h_dEdx_ECA_D3_module[i][j]->Write(); 
     }
   }
+
+
+  /************** Cluster Plots  **************/
+  // Moving into the Cluster plots  directory 
+  ofile->cd(); dir_cluster->cd();
+  // Saving TH2F
+    h2_NPixY_Theta_IBL ->Write();
+    h2_NPixX_Phi_IBL  ->Write();
+    h2_NPixY_Theta_L0 ->Write();
+    h2_NPixX_Phi_L0   ->Write();
+    h2_NPixY_Theta_L1 ->Write();
+    h2_NPixX_Phi_L1   ->Write();
+    h2_NPixY_Theta_L2 ->Write();
+    h2_NPixX_Phi_L2   ->Write();
+
+  /************** Track dEdx Plots  **************/
+  // Moving into the dEdx plots  directory 
+  ofile->cd(); dir_Track_dEdx->cd();
+  h2_dEdx_p ->Write();
+  h1_dEdx  ->Write();
+  h1_dEdx_new  ->Write();
+  h1_dEdxRMS_new  ->Write();
+
   
+  
+  
+
   ofile->cd(); 
-  
   //app.Run(true); 
   
   return 0; 

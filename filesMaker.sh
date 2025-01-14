@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Directory to search                                                                              
-TARGET_DIR="/home/sravera/dEdxEqualization/data17_reproces"
+TARGET_DIR="/home/sravera/dEdxEqualization/data18_reprocess/"
 
 # Check if the directory exists                                                                    
 if [ ! -d "$TARGET_DIR" ]; then
