@@ -164,7 +164,7 @@ bool computedEdx = true;
   cout << " Collecting the SF from the cluster Tree" << endl;
   cout << "|**************************************************************|" << endl;
 
-  string SF_file_name = "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/pixelmoduleeq/TTree_SFs/data16_17.root";
+  string SF_file_name = "../TTree_SFs/data16_17.root";
   TFile *file = TFile::Open(SF_file_name.c_str(), "READ");
   if (!file || file->IsZombie()) {
     cerr << "Error: Could not open file " << SF_file_name << endl;
