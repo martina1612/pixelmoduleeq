@@ -1,0 +1,110 @@
+#include <iostream>
+#include <string>
+#include <numeric> // for std::iota
+#include "TFile.h"
+#include "TTree.h"
+
+using namespace std;
+
+namespace detGeo{
+  //Define barrel variable 
+  int isBarrel = 0;
+  int isECC = -2;
+  int isECA = +2; 
+  //Define layer variables
+  int isIBL = 0;
+  int isBlayer = 1;
+  int isLayer1 = 2;
+  int isLayer2 = 3;
+  int isD1 = 0;
+  int isD2 = 1;
+  int isD3 = 2; 
+  // Define eta module variables
+  vector<int> IBL_etaM(20);
+  vector<int> Blayer_etaM(13);
+  vector<int> Layer1_etaM(13);
+  vector<int> Layer2_etaM(13);
+  vector<int> EC_etaM(1);
+}
+
+int main(int argc, char* argv[]) {
+  if (argc < 2) {
+    std::cerr << "One argument is needed! A root file with dEdx infos must be passed." << std::endl;
+    return 1;
+  }
+
+  // Filling etaM vectors with the detector values
+  // Eta modules
+  iota(detGeo::IBL_etaM.begin(),detGeo::IBL_etaM.end(), -10);
+  iota(detGeo::Blayer_etaM.begin(),detGeo::Blayer_etaM.end(), -6);
+  iota(detGeo::Layer1_etaM.begin(),detGeo::Layer1_etaM.end(), -6);
+  iota(detGeo::Layer2_etaM.begin(),detGeo::Layer2_etaM.end(), -6);
+  iota(detGeo::EC_etaM.begin(),detGeo::EC_etaM.end(), 0);
+  
+  // Open the ROOT file containing the TTree
+  string fileName = argv[1];
+  TFile *file = TFile::Open(fileName.c_str(), "READ");
+  if (!file || file->IsZombie()) {
+    cerr << "Error: Could not open file " << fileName << endl;
+    return 1;
+  }
+
+  // Get the TTree from the file
+  TTree *tree = dynamic_cast<TTree*>(file->Get("SFs_TTree"));
+  if (!tree) {
+    cerr << "Error: Could not find TTree 'SFs_TTree' in file " << fileName << endl;
+    file->Close();
+    return 1;
+  }
+
+  // Variables to hold the TTree branches
+  int runNumber; 
+  auto bec = new vector<int>();
+  auto layerID = new vector<int>();
+  auto etaM = new vector<vector<double>>();
+  auto SF = new vector<vector<double>>();
+
+  // Set branch addresses
+  tree->SetBranchAddress("runNumber", &runNumber);
+  tree->SetBranchAddress("bec", &bec);
+  tree->SetBranchAddress("layerID", &layerID);
+  tree->SetBranchAddress("etaM", &etaM);
+  tree->SetBranchAddress("SF", &SF);
+
+  // Setting vectors to store SFs and then plot in a TGraphErrors.
+  vector<int> v_runNumber; 
+
+  // Loop over all entries in the TTree
+  Long64_t nEntries = tree->GetEntries();
+  cout << "Reading " << nEntries << " entries from the TTree:\n" << endl;
+
+  for (int i = 0; i < tree->GetEntries(); ++i) {
+    tree->GetEntry(i);
+    // Filling run number vector
+    v_runNumber.push_back(runNumber); 
+
+    for (size_t j = 0; j < layerID->size(); ++j) {
+      std::cout << "  Layer ID: " << layerID->at(j) 
+		<< ", BEC: " << bec->at(j) << std::endl;
+      
+      std::cout << "    etaM: ";
+      for (float eta : etaM->at(j)) {
+	std::cout << eta << " ";
+      }
+      std::cout << std::endl;
+
+      std::cout << "    SF: ";
+      for (float sf : SF->at(j)) {
+	std::cout << sf << " ";
+      }
+      std::cout << std::endl;
+
+    }
+  }
+
+
+  // Close the file
+  file->Close();
+
+  return 0;
+}

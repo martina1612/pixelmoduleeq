@@ -2,7 +2,7 @@ CC         = g++
 CFLAGS     = --std=c++11 -g -Wall
 CFLAGSROOT = `root-config --cflags --glibs`
 
-all: scaleFactors readTree
+all: scaleFactors readTree plotTree
 
 pixelClusterNtuple.o: pixelClusterNtuple.C
 	$(CC) $(CFLAGS) -c pixelClusterNtuple.C $(CFLAGSROOT)
@@ -15,6 +15,9 @@ scaleFactors : scaleFactors.cxx pixelClusterNtuple.o Atlas_style.o
 	
 readTree : readTree.cxx
 	$(CC) $(CFLAGS) -o readTree readTree.cxx $(CFLAGSROOT)
+
+plotTree : plotTree.cxx Atlas_style.o
+	$(CC) $(CFLAGS) -o plotTree plotTree.cxx Atlas_style.o $(CFLAGSROOT)
 
 clean:
 	rm *.o
