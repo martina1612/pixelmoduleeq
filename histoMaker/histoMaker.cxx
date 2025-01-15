@@ -787,11 +787,13 @@ bool computedEdx = true;
 	
 	// Compute RMS of Track dEdx standard and with weights	
 	temp_Sum1=0;
-	for(Int_t il = 0; il < nUSEDpixelhits; il++)temp_Sum1 += (clusterdEdx[il]-trackdEdx)*(clusterdEdx[il]-trackdEdx);
+	for(Int_t il = 0; il < nUSEDpixelhits; il++) temp_Sum1 += (clusterdEdx[il]-trackdEdx)*(clusterdEdx[il]-trackdEdx);
 	RMStrackdEdx= sqrt(temp_Sum1/nUSEDpixelhits)/trackdEdx;	
-	
-        h1_dEdx_new   ->Fill(trackdEdx);
-        h1_dEdxRMS_new->Fill(RMStrackdEdx);
+
+	if(nUSEDpixelhits>1){
+	  h1_dEdx_new   ->Fill(trackdEdx);
+	  h1_dEdxRMS_new->Fill(RMStrackdEdx);
+	}
 		
       }
     }
