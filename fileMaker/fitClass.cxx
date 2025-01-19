@@ -135,11 +135,15 @@ void histoFit(TH1F* H_dEdx, TF1* fitFun, std::string funType, double& mpv, doubl
 	ndf = fitFun->GetNDF();
 	chi2R = chi2/ndf;
 	rms = fitFun->GetParameter(2); // Getting function rms (Parameter [2] is rms for both landau and gaus functions 
-	
-	bin = bin + 1; // Increase again the bin range if ndf still = 0
-
+	//std::cout << " Attento " << H_dEdx->GetBinContent(bin) << std::endl; 
+	  
 	// Protection against empty bin
-	if(H_dEdx->GetBinContent(bin)==0) break;
+	if(H_dEdx->GetBinContent(binR_fit_ext)>0){
+	  bin = bin + 1; // Increase again the bin range if ndf still = 0
+	} else {
+	   break;
+	}
+	
       }
     }
     

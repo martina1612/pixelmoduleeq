@@ -33,12 +33,6 @@ using namespace std;
 
 namespace fs = std::filesystem; //alias 
 
-namespace factors{
-  float cf_ibl_t0 = 1.13830 ;
-  float cf_bl_t0  = 1.03505 ;
-  float cf_l1_t0  = 1.01159 ; 
-}
-
 namespace cuts{
   float pt_cut = 1000; // Select only tracks with pt higher that pt_cut (Expressed in MeV)
   float d0_cut = 1.5;  // Select only tracks with |d0| < 1.5 mm  
@@ -90,7 +84,7 @@ namespace detGeo{
 
 int main(int argc, char* argv[]) {
   if (argc < 2) {
-    std::cerr << "One argument is needed! Dataset name must be passed as an argument." << std::endl;
+    std::cerr << "At least one argument is needed! Datasets names must be passed as an argument." << std::endl;
     return 1;
   } 
 
@@ -122,9 +116,12 @@ int main(int argc, char* argv[]) {
 
     // Decleare the object of the pixelClusterNtuple class
   vector<string> fileName ;
+  vector<string> datasets;
   string dataset_name = argv[1];
-  vector<string> datasets; 
-  datasets.push_back(dataset_name);
+  
+  for (int i = 1; i < argc; ++i) {
+    datasets.push_back(argv[i]);
+    }
   
   for (const auto& directoryPath : datasets) {
     
@@ -397,19 +394,19 @@ int main(int argc, char* argv[]) {
 	    //Selecting IBL clusters
 	    if( (*v_clu_on_trk_bec)[t][c]==detGeo::isBarrel && (*v_clu_on_trk_layer)[t][c]==detGeo::isIBL){
 	      // Filling histograms for the etaM slices
-	      h_dEdx_IBL_module[etaM_index_IBL][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]*factors::cf_ibl_t0); 
+	      h_dEdx_IBL_module[etaM_index_IBL][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
 	    }
 	
 	    //Selecting B-layer clusters
 	    else if( (*v_clu_on_trk_bec)[t][c]==detGeo::isBarrel && (*v_clu_on_trk_layer)[t][c]==detGeo::isBlayer){
 	      // Filling histograms for the etaM slices
-	      h_dEdx_Blayer_module[etaM_index_pix][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]*factors::cf_bl_t0); 
+	      h_dEdx_Blayer_module[etaM_index_pix][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
 	    }
 
 	    //Selecting Layer1 clusters
 	    else if( (*v_clu_on_trk_bec)[t][c]==detGeo::isBarrel && (*v_clu_on_trk_layer)[t][c]==detGeo::isLayer1){
 	      // Filling histograms for the etaM slices
-	      h_dEdx_Layer1_module[etaM_index_pix][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]*factors::cf_l1_t0); 
+	      h_dEdx_Layer1_module[etaM_index_pix][phiM_index]->Fill((*v_clu_on_trk_dEdx)[t][c]); 
 	    }
 
 	    //Selecting Layer2 clusters
@@ -858,10 +855,17 @@ int main(int argc, char* argv[]) {
   /*******************************************************************************/
   // 3) Finding outliers and making eta-module-slice TH1D of dEdx
   cout << "******************************************************************" << endl; 
-  cout << "looking for outliers" << endl; 
+  cout << "Looking for outliers" << endl; 
   cout << "Prepare to fill eta-module-slice dEdx histograms with not-outilier modules" << endl; 
-  cout << "******************************************************************" << endl; 
+  cout << "******************************************************************" << endl;
+
+  // Create a Directory where I can store the EtaModule slice TH1F after the fit
+  string etaM_slice_Fit_dir = "Fit_Eta_Modules_Slice";
   
+  // Crete directories to store mpv and mpv error
+  gDirectory->cd("/");
+  gDirectory->mkdir(etaM_slice_Fit_dir.c_str()); 
+  gDirectory->mkdir("Maps_2D_plot_etaModules_slice");
 
   // Create the directory where I can store the outliers modules
   gDirectory->cd("/");
@@ -893,7 +897,10 @@ int main(int argc, char* argv[]) {
     // RMS outlier
     string outlier_rms_2D_name = "Outlier_Modules_rms_map_"+layer; 
     TH2D *outlier_rms_2D = new TH2D(outlier_rms_2D_name.c_str(),outlier_rms_2D_name.c_str(), static_cast<int>(m_etaM[layer]->size()), (*m_etaM[layer])[0]-0.5, (*m_etaM[layer])[m_etaM[layer]->size()-1]+0.5, static_cast<int>(m_phiM[layer]->size()), (*m_phiM[layer])[0]-0.5, (*m_phiM[layer])[m_phiM[layer]->size()-1]+0.5);
-    
+    // Declare TH2 for etaModule slice MPV error, that is the spread of the MPV over all the not-outliers modules at the same etaM but different phiM 
+    string mpv_error_2D_name = "Slice_mpv_spread_map_"+layer; 
+    TH2D *mpv_error_2D = new TH2D(mpv_error_2D_name.c_str(),mpv_error_2D_name.c_str(), static_cast<int>(m_etaM[layer]->size()), (*m_etaM[layer])[0]-0.5, (*m_etaM[layer])[m_etaM[layer]->size()-1]+0.5, 1, -0.5, +0.5);
+
     // Loop over eta modules
     for (const int& etaM : *m_etaM[layer]){
 
@@ -921,9 +928,12 @@ int main(int argc, char* argv[]) {
    
       // TH1F to store the info of mpv and rms for all the etaModules at the same eta
       string tmp_name_h_mpv = "H_mpv_"+layer+"_same_eta_"+to_string(etaM);
-      string tmp_name_h_rms = "H_rms_"+layer+"_same_eta_"+to_string(etaM);      
+      string tmp_name_h_rms = "H_rms_"+layer+"_same_eta_"+to_string(etaM);
+      string tmp_name_h_mpv_noOutliers = "H_mpv_NoOutliers_"+layer+"_same_eta_"+to_string(etaM);
+      
       TH1F *h_mpv_sameEta = new TH1F(tmp_name_h_mpv.c_str(),tmp_name_h_mpv.c_str(),500, 0.5, 2);
       TH1F *h_rms_sameEta = new TH1F(tmp_name_h_rms.c_str(),tmp_name_h_rms.c_str(),500, 0, 0.3);
+      TH1F *h_mpv_sameEta_noOutliers = new TH1F(tmp_name_h_mpv_noOutliers.c_str(),tmp_name_h_mpv_noOutliers.c_str(),500, 0.5, 2);
       
       // Loop over phi modules
       for (const int& phiM : *m_phiM[layer]){
@@ -956,7 +966,8 @@ int main(int argc, char* argv[]) {
       // Saving outliers plots
       gDirectory->cd("/Outliers");
       gDirectory->cd(layer.c_str()); 
-      gDirectory->cd(dirName.c_str()); 
+      gDirectory->cd(dirName.c_str());
+
       // mpv
       if(gDirectory->Get(h_mpv_sameEta->GetName())){
 	cout << "File " << h_mpv_sameEta->GetName() << " already exist, not saving it" << endl; 
@@ -972,6 +983,8 @@ int main(int argc, char* argv[]) {
 	h_rms_sameEta->Write();
       }
 
+      /*************************************************************************************************/
+      // Looking for outliers
       // Loop again over phi modules to decide which are the outliers
       for (const int& phiM : *m_phiM[layer]){
 
@@ -1028,23 +1041,54 @@ int main(int argc, char* argv[]) {
 	    
 	    TH1F* h_dEdx_etaM = (TH1F*)gDirectory->Get(h_dEdx_etaM_name.c_str());
 
-	    // Adding this etaModule to the etaSlice dEdx TH1F
-	    
-	    h_dEdx_etaM_slice->Add(h_dEdx_etaM);	     	  
-	  }
+	    // Adding this etaModule to the etaSlice dEdx TH1F	    
+	    h_dEdx_etaM_slice->Add(h_dEdx_etaM);
+
+	    // Fill the TH1D with the mpv of the not-outlier modules
+	    h_mpv_sameEta_noOutliers->Fill(mpv_val); 
+	  } 
 
 	}
 	      
+      }  // End of loop over phi modules
+
+      // Saving outliers plots
+      gDirectory->cd("/Outliers");
+      gDirectory->cd(layer.c_str()); 
+      gDirectory->cd(dirName.c_str());
+      // mpv
+      if(gDirectory->Get(h_mpv_sameEta_noOutliers->GetName())){
+	cout << "File " << h_mpv_sameEta_noOutliers->GetName() << " already exist, not saving it" << endl; 
+      } else {
+	cout << "File " << h_mpv_sameEta_noOutliers->GetName() << " saved to " << file_name << endl;
+	h_mpv_sameEta_noOutliers->Write();
       }
+
       
-    // Saving the dEdx TH1F of the etaModule Slice
-    gDirectory->cd("/");
-    gDirectory->cd("Eta_Modules_Slice");
-    gDirectory->cd(layer.c_str()); 
-    // Saving TH1F to file
-    h_dEdx_etaM_slice->Write();	     	  
+      // Saving the dEdx TH1F of the etaModule Slice
+      gDirectory->cd("/");
+      gDirectory->cd("Eta_Modules_Slice");
+      gDirectory->cd(layer.c_str()); 
+      // Saving TH1F to file
+      h_dEdx_etaM_slice->Write();
+
+      // Filling eta module slice mpv error in an 2D map
+      int binX = mpv_error_2D->GetXaxis()->FindBin(etaM);
+      int bin_n = mpv_error_2D->GetBin(binX, 1 ,0);      
+      mpv_error_2D->SetBinContent(bin_n, h_mpv_sameEta_noOutliers->GetStdDev()); 
       
     } // End of loop over etaM
+
+    // Saving MPV error per eta module slice
+    gDirectory->cd("/");
+    gDirectory->cd("Maps_2D_plot_etaModules_slice");
+    if(gDirectory->Get(mpv_error_2D->GetName())){
+      cout << "File " << mpv_error_2D->GetName() << " already exist, not saving it" << endl; 
+    } else {
+      cout << "File " << mpv_error_2D->GetName() << " saved to " << file_name << endl;
+      mpv_error_2D->Write();
+    }
+
 
     // Saving the MPV and RMS outliers maps
     gDirectory->cd("/Outliers");
@@ -1081,12 +1125,7 @@ int main(int argc, char* argv[]) {
   cout << "Prepare to fit eta-module-slice dEdx histograms" << endl; 
   cout << "******************************************************************" << endl; 
 
-  // Create a Directory where I can store the EtaModule slice TH1F after the fit
-  string etaM_slice_Fit_dir = "Fit_Eta_Modules_Slice";
-
   gDirectory->cd("/");
-  gDirectory->mkdir("Maps_2D_plot_etaModules_slice");
-  gDirectory->mkdir(etaM_slice_Fit_dir.c_str()); 
   
   // Loop over detector's layer
   for (const string& layer : v_layer) {
@@ -1140,7 +1179,7 @@ int main(int argc, char* argv[]) {
 
       // Fitting function
       TF1 *fitFun = new TF1(fitFunName.c_str(),fitPar::fitFunType.c_str());
-	  
+      
       histoFit(h_dEdx, fitFun, fitPar::fitFunType, mpv, rms, fitPar::minN_entries, chi2R);
       
       // print an error if ndf = 0
@@ -1187,6 +1226,9 @@ int main(int argc, char* argv[]) {
     
   } // End of loop over detector layers
 
+  cout << "******************************************************************" << endl; 
+  cout << "All datasets processed!!!" << endl; 
+  cout << "******************************************************************" << endl; 
     
   return 0; 
 }

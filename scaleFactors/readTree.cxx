@@ -28,22 +28,30 @@ int main(int argc, char* argv[]) {
   }
 
   // Variables to hold the TTree branches
-  int runNumber; 
+  int runNumber;
   auto bec = new vector<int>();
   auto layerID = new vector<int>();
   auto etaM = new vector<vector<double>>();
-  auto SF = new vector<vector<double>>();
+  auto nEntries = new vector<vector<double>>();  // Number of clusters used to find the mpv of each slice
+  auto mpv = new vector<vector<double>>();       // mpv of each etaModule slice
+  auto mpv_error = new vector<vector<double>>(); // mpv error of each etaModule slice  
+  auto SF = new vector<vector<double>>();        //Scale factor of each etaModule slice
+  auto SF_error = new vector<vector<double>>();        //Scale factor error of each etaModule slice
 
   // Set branch addresses
-  tree->SetBranchAddress("runNumber", &runNumber);
-  tree->SetBranchAddress("bec", &bec);
-  tree->SetBranchAddress("layerID", &layerID);
-  tree->SetBranchAddress("etaM", &etaM);
-  tree->SetBranchAddress("SF", &SF);
-
+    tree->SetBranchAddress("runNumber", &runNumber);
+    tree->SetBranchAddress("bec", &bec);
+    tree->SetBranchAddress("layerID", &layerID);
+    tree->SetBranchAddress("etaM", &etaM);
+    tree->SetBranchAddress("nEntries", &nEntries);
+    tree->SetBranchAddress("mpv", &mpv);
+    tree->SetBranchAddress("mpv_error", &mpv_error);
+    tree->SetBranchAddress("SF", &SF);
+    tree->SetBranchAddress("SF_error", &SF_error);
+    
   // Loop over all entries in the TTree
-  Long64_t nEntries = tree->GetEntries();
-  cout << "Reading " << nEntries << " entries from the TTree:\n" << endl;
+  Long64_t nEntries_tree = tree->GetEntries();
+  cout << "Reading " << nEntries_tree << " entries from the TTree:\n" << endl;
 
   for (int i = 0; i < tree->GetEntries(); ++i) {
     tree->GetEntry(i);
@@ -59,9 +67,34 @@ int main(int argc, char* argv[]) {
       }
       std::cout << std::endl;
 
+      std::cout << "    nEntries: ";
+      for (float nEntries : nEntries->at(j)) {
+	std::cout << nEntries << " ";
+      }
+      std::cout << std::endl;
+
+      std::cout << "    mpv: ";
+      for (float MPV : mpv->at(j)) {
+	std::cout << MPV << " ";
+      }
+      std::cout << std::endl;
+
+      std::cout << "    mpv_error: ";
+      for (float MPV_error : mpv_error->at(j)) {
+	std::cout << MPV_error << " ";
+      }
+      std::cout << std::endl;
+      
+
       std::cout << "    SF: ";
       for (float sf : SF->at(j)) {
 	std::cout << sf << " ";
+      }
+      std::cout << std::endl;
+
+      std::cout << "    SF_error: ";
+      for (float sf_error : SF_error->at(j)) {
+	std::cout << sf_error << " ";
       }
       std::cout << std::endl;
 
