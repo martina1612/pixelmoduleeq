@@ -10,8 +10,11 @@ pixelClusterNtuple.o: pixelClusterNtuple.C
 Atlas_style.o: Atlas_style.cxx
 	$(CC) $(CFLAGS) -c Atlas_style.cxx $(CFLAGSROOT)
 
-chargeProfile : chargeProfile.cxx pixelClusterNtuple.o Atlas_style.o
-	$(CC) $(CFLAGS) -o chargeProfile chargeProfile.cxx pixelClusterNtuple.o Atlas_style.o $(CFLAGSROOT)
+fitClass.o: fitClass.cxx
+	$(CC) $(CFLAGS) -c fitClass.cxx $(CFLAGSROOT)
+
+chargeProfile : chargeProfile.cxx pixelClusterNtuple.o Atlas_style.o fitClass.o
+	$(CC) $(CFLAGS) -o chargeProfile chargeProfile.cxx pixelClusterNtuple.o fitClass.o Atlas_style.o $(CFLAGSROOT)
 
 clean:
 	rm *.o

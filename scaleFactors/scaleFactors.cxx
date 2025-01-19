@@ -138,11 +138,7 @@ int main(int argc, char* argv[]) {
   
   // Set path to t0 dataset
   int t0_runNum = 298687;
-<<<<<<< HEAD
   string t0_DirPath = "/home/sravera/dEdxEqualization/data_t0/";
-=======
-  string t0_DirPath = "/home/simone/Fisica_PhD/2024/dEdx/DarioNtuple/data16_RootFiles/";
->>>>>>> 0ac52b5507b6c63a6aedbab7f18d1947ef347756
   string t0_fileName = t0_DirPath + "HistoFile_t0_Run_" + to_string(t0_runNum) +".root" ;
   string s0_fileName = argv[1]; 
 

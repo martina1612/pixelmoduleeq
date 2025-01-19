@@ -21,8 +21,8 @@ void histoFit(TH1F* H_dEdx, TF1* fitFun, std::string funType, double& mpv, doubl
     // "Smooth" = always decreasing in the first four bin after the maximum
     // "Smooth" = always increasing in the first four bin before the maximum
 
-    int n_bin_after = 6 ;
-    int n_bin_before = 4 ;
+    int n_bin_after = 8 ;
+    int n_bin_before = 6 ;
 
     int max_Nrebin = 15;
     int rebinCount = 0; 
@@ -92,7 +92,12 @@ void histoFit(TH1F* H_dEdx, TF1* fitFun, std::string funType, double& mpv, doubl
     double ndf = fitFun->GetNDF();
     
     if(ndf!=0){
-      mpv = fitFun->GetParameter(1);
+
+      if(funType=="landau"){
+	mpv = fitFun->GetParameter(1) - 0.22278; // See Root:TMath:Landau
+      } else if (funType=="gaus"){
+	mpv = fitFun->GetParameter(1);
+      }				     
       double chi2 = fitFun->GetChisquare();
       chi2R = chi2/ndf;
       rms = fitFun->GetParameter(2); // Getting function rms (Parameter [2] is rms for both landau and gaus functions
@@ -119,14 +124,22 @@ void histoFit(TH1F* H_dEdx, TF1* fitFun, std::string funType, double& mpv, doubl
     
 	// Fit the histogram in the specified range
 	H_dEdx->Fit(fitFun,"RQ");
-	
-	mpv = fitFun->GetParameter(1);
+
+	if(funType=="landau"){
+	  mpv = fitFun->GetParameter(1) - 0.22278; // See Root:TMath:Landau
+	} else if (funType=="gaus"){
+	  mpv = fitFun->GetParameter(1);
+	}	
+
 	double chi2 = fitFun->GetChisquare();
 	ndf = fitFun->GetNDF();
 	chi2R = chi2/ndf;
 	rms = fitFun->GetParameter(2); // Getting function rms (Parameter [2] is rms for both landau and gaus functions 
 	
-	bin = bin + 1; // Increase again the bin range if ndf still = 0 
+	bin = bin + 1; // Increase again the bin range if ndf still = 0
+
+	// Protection against empty bin
+	if(H_dEdx->GetBinContent(bin)==0) break;
       }
     }
     
